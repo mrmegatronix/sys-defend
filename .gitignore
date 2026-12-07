@@ -1,0 +1,17 @@
+# Binaries & build outputs
+dist/
+out/
+*.exe
+*.bak
+
+# Local keys, ledgers, and machine-specific reports
+*.key
+*.pem
+audit_chain.jsonl
+.sys-defend/
+/report.html
+/report.json
+/intel_sample.json
+
+# Stitch raw previews (keep source templates in internal/report)
+design/

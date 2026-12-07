@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sys-defend Security &amp; Compliance Report — {{.Host.Hostname}}</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --sidebar: #0d1320;
+    --panel: #111827;
+    --panel-alt: #151e30;
+    --border: #1f2b42;
+    --border-strong: #2d3e5e;
+    --text: #eef2f9;
+    --muted: #8fa1be;
+    --indigo: #6366f1;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --crimson: #ef4444;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  .app { display: grid; grid-template-columns: 268px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Left Navigation Rail */
+  aside { background: var(--sidebar); border-right: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px; border-bottom: 1px solid var(--border); }
+  .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; flex-shrink: 0; }
+  .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
+  .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .nav-group-title { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); padding: 0 8px 6px; white-space: nowrap; }
+  .nav-list { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; text-align: left; width: 100%; transition: background .15s, border-color .15s; }
+  .nav-item:hover { background: rgba(99, 102, 241, 0.08); border-color: var(--border); }
+  .nav-item.active { background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.45); color: #fff; font-weight: 600; }
+  .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score-chip { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+  .sc-high { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .sc-med { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .sc-low { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
+  .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .seal-mini { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.4; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+  /* Main Editorial Compliance Workspace (1080p optimized) */
+  main { padding: 22px 28px 36px; max-width: 1620px; width: 100%; margin: 0 auto; overflow-x: hidden; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .topbar h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; }
+  .topbar-meta { margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seal-badge { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 8px 14px; flex-shrink: 0; }
+  .seal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); flex-shrink: 0; }
+  .seal-text { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .seal-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  /* Executive KPI Summary Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 18px; min-width: 0; }
+  .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); white-space: nowrap; }
+  .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; white-space: nowrap; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dist-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #1e293b; margin-top: 10px; }
+  .bar-crit { background: var(--crimson); }
+  .bar-warn { background: var(--amber); }
+  .bar-sugg { background: var(--cyan); }
+  .bar-ok { background: var(--emerald); }
+
+  /* Attack Paths Alert */
+  .attack-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; }
+  .attack-title { font-size: 13px; font-weight: 700; color: #fca5a5; margin-bottom: 6px; white-space: nowrap; }
+  .attack-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text); line-height: 1.5; }
+
+  /* 2x4 Module Posture Grid */
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 10px; }
+  .section-head h2 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); white-space: nowrap; }
+  .posture-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .mod-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; cursor: pointer; transition: border-color .15s, transform .1s; min-width: 0; }
+  .mod-card:hover { border-color: var(--indigo); }
+  .mod-card.active { border-color: var(--indigo); background: var(--panel-alt); }
+  .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mod-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mod-bar { height: 5px; border-radius: 999px; background: #1e293b; margin-top: 10px; overflow: hidden; }
+  .mod-bar-fill { height: 100%; border-radius: 999px; }
+  .fill-high { background: var(--emerald); }
+  .fill-med { background: var(--amber); }
+  .fill-low { background: var(--crimson); }
+
+  /* Toolbar & Findings Table */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: nowrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: nowrap; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip:hover { border-color: var(--border-strong); color: var(--text); }
+  .chip.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 280px; outline: none; }
+  .search:focus { border-color: var(--indigo); }
+
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+  .col-status { width: 118px; }
+  .col-id { width: 158px; }
+  .col-cat { width: 98px; }
+  .col-finding { width: 22%; }
+  .col-comp { width: 190px; }
+
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
+  .st-ok { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .st-warning { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .st-critical { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
+  .st-suggestion { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+  .st-skipped_privilege { background: rgba(143, 161, 190, 0.16); color: var(--muted); }
+  .st-error { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+  .ev-text { color: #dbe4f3; line-height: 1.45; word-break: break-word; }
+  .fix-box { margin-top: 6px; padding: 6px 9px; background: rgba(99, 102, 241, 0.08); border-left: 2px solid var(--indigo); border-radius: 4px; font-size: 12px; color: #b7c6e0; line-height: 1.4; }
+  .pill-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .comp-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #1a2438; border: 1px solid var(--border-strong); font-size: 11px; color: #c7d6ee; white-space: nowrap; }
+  .empty-row { text-align: center; color: var(--muted); padding: 28px !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">SD</div>
+      <div style="min-width:0">
+        <div class="brand-title">sys-defend</div>
+        <div class="brand-sub">v{{.ToolVersion}} &bull; Schema {{.SchemaVersion}}</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-group-title">Audit Scope</div>
+      <div class="nav-list">
+        <button class="nav-item active" data-cat="all" onclick="setCategory('all')">
+          <span class="nav-label">All Modules</span>
+          <span class="score-chip {{scoreClass .HardeningIndex}}">{{.HardeningIndex}}</span>
+        </button>
+        {{range $k, $v := .CategoryScores}}
+        <button class="nav-item" data-cat="{{$k}}" onclick="setCategory('{{$k}}')">
+          <span class="nav-label">{{upper $k}}</span>
+          <span class="score-chip {{scoreClass $v}}">{{$v}}</span>
+        </button>
+        {{end}}
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="seal-mini">
+        {{if .Ledger}}
+        <strong>Ed25519 + Merkle Verified</strong><br>
+        Entry #{{.Ledger.Index}}<br>
+        <span class="mono">{{short .Ledger.MerkleRoot 18}}</span>
+        {{else}}
+        <strong>Ledger Disabled</strong><br>
+        Run without --no-ledger to sign
+        {{end}}
+      </div>
+      <div>Host: <span class="mono">{{.Host.Hostname}}</span></div>
+      <div>Privilege: <span class="mono">{{.Privilege}}</span></div>
+      <div>Duration: <span class="mono">{{.DurationMs}} ms</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div style="min-width:0">
+        <h1>Security &amp; Compliance Audit Report</h1>
+        <div class="topbar-meta">{{.Host.Hostname}} &bull; {{.Host.OSVersion}} ({{.Host.Arch}}) &bull; {{.Timestamp.Format "2006-01-02 15:04:05 UTC"}}</div>
+      </div>
+      <div class="seal-badge">
+        <span class="seal-dot"></span>
+        <div>
+          <div class="seal-text">{{if .Ledger}}Tamper-Evident Ledger #{{.Ledger.Index}}{{else}}Offline Posture Snapshot{{end}}</div>
+          <div class="seal-sub mono">{{if .Ledger}}Root {{short .Ledger.MerkleRoot 16}}{{else}}Zero-Network Scan{{end}}</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-label">Hardening Index</div>
+        <div class="kpi-val">{{.HardeningIndex}} <span style="font-size:15px;color:var(--muted);font-weight:600">/ 100</span></div>
+        <div class="kpi-sub">Weighted posture across {{len .CategoryScores}} modules</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Audit Coverage</div>
+        <div class="kpi-val">{{printf "%.0f" .CoveragePct}}%</div>
+        <div class="kpi-sub">{{.Summary.ExecutedChecks}} / {{.Summary.TotalChecks}} checks &bull; {{.Summary.SkippedPrivilege}} skipped</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Risk Distribution</div>
+        <div class="kpi-val" style="font-size:22px;margin-top:8px">{{.Summary.Critical}} Crit &bull; {{.Summary.Warnings}} Warn &bull; {{.Summary.Suggestions}} Sugg</div>
+        <div class="dist-bar">
+          <div class="bar-crit" style="width:{{printf "%.1f" (pct .Summary.Critical (len .Findings))}}%"></div>
+          <div class="bar-warn" style="width:{{printf "%.1f" (pct .Summary.Warnings (len .Findings))}}%"></div>
+          <div class="bar-sugg" style="width:{{printf "%.1f" (pct .Summary.Suggestions (len .Findings))}}%"></div>
+          <div class="bar-ok" style="width:{{printf "%.1f" (pct .Summary.OK (len .Findings))}}%"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Threat Intel Bundle</div>
+        <div class="kpi-val" style="font-size:22px;margin-top:8px">{{if .Intel.Loaded}}Verified ({{.Intel.AgeDays}}d){{else}}Baseline Only{{end}}</div>
+        <div class="kpi-sub">{{if .Intel.Loaded}}{{.Intel.CVECount}} CVEs &bull; {{.Intel.KEVCount}} KEVs &bull; {{.Intel.IOCCount}} IOCs{{else}}Pass --intel for offline CVE/IOC DB{{end}}</div>
+      </div>
+    </section>
+
+    {{if .AttackPaths}}
+    <section class="attack-banner">
+      <div class="attack-title">Composite Attack Paths Detected ({{len .AttackPaths}})</div>
+      <ul class="attack-list">
+        {{range .AttackPaths}}
+        <li><strong>[{{.Severity}}] {{.Title}}</strong> — {{.Description}} <span class="mono">({{join .FindingIDs ", "}})</span></li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    <div class="section-head">
+      <h2>Module Posture Overview</h2>
+      <span class="kpi-sub" style="margin:0">Click any module card or sidebar item to filter findings</span>
+    </div>
+    <section class="posture-grid">
+      {{range $k, $v := .CategoryScores}}
+      <div class="mod-card" data-cat="{{$k}}" onclick="setCategory('{{$k}}')">
+        <div class="mod-top">
+          <span class="mod-name">{{$k}}</span>
+          <span class="score-chip {{scoreClass $v}}">{{$v}} / 100</span>
+        </div>
+        <div class="mod-bar">
+          <div class="mod-bar-fill {{if ge $v 85}}fill-high{{else if ge $v 65}}fill-med{{else}}fill-low{{end}}" style="width:{{$v}}%"></div>
+        </div>
+      </div>
+      {{end}}
+    </section>
+
+    <div class="toolbar">
+      <div class="chips">
+        <button class="chip active" data-st="all" onclick="setStatus('all')">All ({{len .Findings}})</button>
+        <button class="chip" data-st="CRITICAL" onclick="setStatus('CRITICAL')">Critical ({{.Summary.Critical}})</button>
+        <button class="chip" data-st="WARNING" onclick="setStatus('WARNING')">Warning ({{.Summary.Warnings}})</button>
+        <button class="chip" data-st="SUGGESTION" onclick="setStatus('SUGGESTION')">Suggestion ({{.Summary.Suggestions}})</button>
+        <button class="chip" data-st="OK" onclick="setStatus('OK')">OK ({{.Summary.OK}})</button>
+      </div>
+      <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST..." oninput="applyFilters()">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-status">Status</th>
+            <th class="col-id">Finding ID</th>
+            <th class="col-cat">Module</th>
+            <th class="col-finding">Finding</th>
+            <th>Evidence &amp; Remediation</th>
+            <th class="col-comp">Compliance</th>
+          </tr>
+        </thead>
+        <tbody id="findingsBody">
+          {{range .Findings}}
+          <tr class="finding-row" data-cat="{{.Category}}" data-st="{{.Status}}">
+            <td><span class="badge st-{{lower (printf "%s" .Status)}}">{{.Status}}</span></td>
+            <td class="mono" style="font-size:12px;color:#c7d6ee;word-break:break-word">{{.ID}}</td>
+            <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap">{{.Category}}</td>
+            <td><strong>{{.Title}}</strong></td>
+            <td>
+              <div class="ev-text">{{.Evidence}}</div>
+              {{if and .Remediation (ne .Status "OK")}}
+              <div class="fix-box"><strong>Remediation:</strong> {{.Remediation}}</div>
+              {{end}}
+            </td>
+            <td>
+              <div class="pill-wrap mono">
+                {{range .Compliance.CWE}}<span class="comp-pill">{{.}}</span>{{end}}
+                {{range .Compliance.OWASP}}<span class="comp-pill">{{.}}</span>{{end}}
+                {{range .Compliance.CIS}}<span class="comp-pill">{{.}}</span>{{end}}
+                {{range .Compliance.NIST}}<span class="comp-pill">NIST:{{.}}</span>{{end}}
+              </div>
+            </td>
+          </tr>
+          {{end}}
+          <tr id="emptyRow" style="display:none"><td colspan="6" class="empty-row">No findings match the current filter.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+let activeCat = 'all';
+let activeStatus = 'all';
+function setCategory(cat) {
+  activeCat = (activeCat === cat && cat !== 'all') ? 'all' : cat;
+  document.querySelectorAll('[data-cat]').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-cat') === activeCat);
+  });
+  applyFilters();
+}
+function setStatus(st) {
+  activeStatus = st;
+  document.querySelectorAll('[data-st].chip').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('data-st') === activeStatus);
+  });
+  applyFilters();
+}
+function applyFilters() {
+  const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
+  let visible = 0;
+  document.querySelectorAll('.finding-row').forEach(row => {
+    const matchCat = activeCat === 'all' || row.getAttribute('data-cat') === activeCat;
+    const matchSt = activeStatus === 'all' || row.getAttribute('data-st') === activeStatus;
+    const matchQ = !q || row.textContent.toLowerCase().includes(q);
+    const show = matchCat && matchSt && matchQ;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('emptyRow').style.display = visible === 0 ? '' : 'none';
+}
+</script>
+</body>
+</html>
