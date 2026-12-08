@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sys-defend — Security &amp; Compliance Dashboard</title>
+<style>
+  :root {
+    --bg: #090d16; --sidebar: #0d1320; --panel: #111827; --panel-alt: #151e30;
+    --border: #1f2b42; --border-strong: #2d3e5e; --text: #eef2f9; --muted: #8fa1be;
+    --indigo: #6366f1; --cyan: #38bdf8; --emerald: #10b981; --amber: #f59e0b; --crimson: #ef4444;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  .app { display: grid; grid-template-columns: 276px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Left Navigation Rail */
+  aside { background: var(--sidebar); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 12px; border-bottom: 1px solid var(--border); }
+  .brand-mark { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #4f46e5, #0ea5e9); display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; flex-shrink: 0; }
+  .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .side-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--panel); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+  .btn:hover { background: var(--panel-alt); border-color: var(--indigo); }
+  .btn-primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  .btn-primary:hover { background: #4f46e5; }
+  .btn:disabled { opacity: 0.55; cursor: wait; }
+
+  .nav-group-title { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); padding: 0 6px 6px; white-space: nowrap; display: flex; justify-content: space-between; align-items: center; }
+  .nav-list { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; text-align: left; width: 100%; }
+  .nav-item:hover { background: rgba(99, 102, 241, 0.08); border-color: var(--border); }
+  .nav-item.active { background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.45); color: #fff; font-weight: 600; }
+  .nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; margin-top: 2px; }
+  .score-chip { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+  .sc-high { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .sc-med { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .sc-low { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
+  .mode-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 1px 5px; border-radius: 4px; background: #1e293b; color: var(--cyan); margin-right: 5px; }
+
+  .sidebar-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .seal-mini { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.4; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+  /* Main Editorial Compliance Workspace */
+  main { padding: 20px 26px 36px; max-width: 1620px; width: 100%; margin: 0 auto; overflow-x: hidden; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 21px; font-weight: 700; white-space: nowrap; }
+  .topbar-meta { margin-top: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .seal-badge { display: flex; align-items: center; gap: 9px; background: var(--panel); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 7px 12px; }
+  .seal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); flex-shrink: 0; }
+  .seal-text { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .seal-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+  .toast { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; border: 1px solid var(--indigo); background: rgba(99, 102, 241, 0.14); color: #e0e7ff; }
+  .toast.err { border-color: var(--crimson); background: rgba(239, 68, 68, 0.15); color: #fecaca; }
+
+  /* KPI Grid (Responsive to prevent clipping at narrower widths) */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 1220px) { .kpi-grid, .posture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+  .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); white-space: nowrap; }
+  .kpi-val { font-size: clamp(16px, 1.5vw, 26px); font-weight: 800; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dist-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: #1e293b; margin-top: 10px; }
+  .bar-crit { background: var(--crimson); } .bar-warn { background: var(--amber); } .bar-sugg { background: var(--cyan); } .bar-ok { background: var(--emerald); }
+
+  .attack-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; }
+  .attack-title { font-size: 13px; font-weight: 700; color: #fca5a5; margin-bottom: 6px; }
+  .attack-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+
+  .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 10px; }
+  .section-head h2 { margin: 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); white-space: nowrap; }
+  .posture-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .mod-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 14px; cursor: pointer; min-width: 0; }
+  .mod-card:hover, .mod-card.active { border-color: var(--indigo); background: var(--panel-alt); }
+  .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mod-name { font-size: 12px; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mod-bar { height: 5px; border-radius: 999px; background: #1e293b; margin-top: 9px; overflow: hidden; }
+  .mod-bar-fill { height: 100%; border-radius: 999px; }
+  .fill-high { background: var(--emerald); } .fill-med { background: var(--amber); } .fill-low { background: var(--crimson); }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .chip.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 260px; outline: none; }
+  .search:focus { border-color: var(--indigo); }
+
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 980px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
+  tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .st-ok { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+  .st-warning { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .st-critical { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
+  .st-suggestion { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+  .st-skipped_privilege { background: rgba(143, 161, 190, 0.16); color: var(--muted); }
+  .fix-box { padding: 6px 9px; background: rgba(99, 102, 241, 0.09); border-left: 2px solid var(--indigo); border-radius: 4px; font-size: 12px; color: #c9d7ef; line-height: 1.45; }
+  .fix-ok { font-size: 12px; color: var(--muted); }
+  .pill-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .comp-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #1a2438; border: 1px solid var(--border-strong); font-size: 11px; color: #c7d6ee; white-space: nowrap; }
+
+  /* Modal for Scan IP / SSH / Connected Devices */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(3, 6, 14, 0.78); z-index: 50; place-items: center; padding: 20px; }
+  .modal-bg.open { display: grid; }
+  .modal { background: var(--panel); border: 1px solid var(--border-strong); border-radius: 12px; width: 100%; max-width: 640px; padding: 20px 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+  .tab { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .tab.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .field input { background: var(--bg); border: 1px solid var(--border-strong); color: var(--text); border-radius: 7px; padding: 8px 10px; font-size: 13px; }
+  .dev-list { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; margin-bottom: 12px; }
+  .dev-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
+  .dev-info { min-width: 0; }
+  .dev-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-sub { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">SD</div>
+      <div style="min-width:0">
+        <div class="brand-title">sys-defend</div>
+        <div class="brand-sub">Live Security Dashboard</div>
+      </div>
+    </div>
+
+    <div class="side-actions">
+      <button id="btnRescan" class="btn btn-primary" onclick="rescanLocal()">&#x21bb; Rescan</button>
+      <button class="btn" onclick="openModal('ip')">+ Scan Target</button>
+    </div>
+
+    <div>
+      <div class="nav-group-title">Audit Modules</div>
+      <div id="moduleNav" class="nav-list"></div>
+    </div>
+
+    <div>
+      <div class="nav-group-title">
+        <span>Scan History</span>
+        <span id="histCount" class="mono">0</span>
+      </div>
+      <div id="historyNav" class="nav-list"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div id="sideSeal" class="seal-mini">Loading audit ledger...</div>
+      <div>Target: <span id="sideHost" class="mono">-</span></div>
+      <div>Duration: <span id="sideDur" class="mono">-</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div style="min-width:0">
+        <h1>Security &amp; Compliance Dashboard</h1>
+        <div id="topMeta" class="topbar-meta">Loading latest scan...</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn" onclick="openModal('devices')">Connected Devices</button>
+        <button class="btn" onclick="openModal('ssh')">SSH Scan</button>
+        <button class="btn" onclick="openModal('ip')">IP Scan</button>
+        <div class="seal-badge">
+          <span class="seal-dot"></span>
+          <div>
+            <div id="sealTitle" class="seal-text">Verifying...</div>
+            <div id="sealSub" class="seal-sub mono">-</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-label">Hardening Index</div>
+        <div id="kpiScore" class="kpi-val">-</div>
+        <div id="kpiScoreSub" class="kpi-sub">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Audit Coverage</div>
+        <div id="kpiCov" class="kpi-val">-</div>
+        <div id="kpiCovSub" class="kpi-sub">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Risk Distribution</div>
+        <div id="kpiRisk" class="kpi-val" style="font-size:clamp(14px,1.2vw,19px);margin-top:8px">-</div>
+        <div id="distBar" class="dist-bar"></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Scan Target / Intel</div>
+        <div id="kpiIntel" class="kpi-val" style="font-size:clamp(14px,1.2vw,19px);margin-top:8px">-</div>
+        <div id="kpiIntelSub" class="kpi-sub">-</div>
+      </div>
+    </section>
+
+    <section id="attackBanner" class="attack-banner" style="display:none"></section>
+
+    <div class="section-head">
+      <h2>Module Posture Overview</h2>
+      <span class="kpi-sub" style="margin:0">Click any module card or sidebar item to filter</span>
+    </div>
+    <section id="postureGrid" class="posture-grid"></section>
+
+    <div class="toolbar">
+      <div id="statusChips" class="chips"></div>
+      <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST..." oninput="renderTable()">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:112px">Status</th>
+            <th style="width:148px">Finding ID</th>
+            <th style="width:88px">Module</th>
+            <th style="width:18%">Finding</th>
+            <th style="width:23%">Evidence</th>
+            <th style="width:23%">Solution / Fix</th>
+            <th style="width:168px">Compliance</th>
+          </tr>
+        </thead>
+        <tbody id="findingsBody"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- Multi-Mode Target Scan Modal -->
+<div id="scanModal" class="modal-bg" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Scan Remote Target or Connected Device</h3>
+      <button class="btn" onclick="closeModal()">Close</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="ip" onclick="switchTab('ip')">Scan via IP</button>
+      <button class="tab" data-tab="ssh" onclick="switchTab('ssh')">Scan via SSH</button>
+      <button class="tab" data-tab="devices" onclick="switchTab('devices')">Connected Devices</button>
+    </div>
+
+    <div id="pane-ip">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Target IP Address or Hostname</label>
+          <input id="ipTarget" placeholder="e.g. 192.168.1.1 or 127.0.0.1">
+        </div>
+        <div class="field full">
+          <label>Custom TCP Ports (optional, comma-separated)</label>
+          <input id="ipPorts" placeholder="Leave blank for default 20 security ports + TLS/PQC probe">
+        </div>
+      </div>
+      <button id="btnRunIP" class="btn btn-primary" onclick="runIPScan()">Run IP &amp; TLS/PQC Scan</button>
+    </div>
+
+    <div id="pane-ssh" style="display:none">
+      <div class="form-grid">
+        <div class="field">
+          <label>Host / IP</label>
+          <input id="sshHost" placeholder="192.168.1.50">
+        </div>
+        <div class="field">
+          <label>Port</label>
+          <input id="sshPort" value="22">
+        </div>
+        <div class="field">
+          <label>Username</label>
+          <input id="sshUser" placeholder="root or ubuntu">
+        </div>
+        <div class="field">
+          <label>Identity Key Path (optional)</label>
+          <input id="sshKey" placeholder="~/.ssh/id_ed25519">
+        </div>
+      </div>
+      <button id="btnRunSSH" class="btn btn-primary" onclick="runSSHScan()">Run Agentless SSH Audit</button>
+    </div>
+
+    <div id="pane-devices" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <span class="kpi-sub" style="margin:0">Discovers ADB USB devices and active LAN ARP neighbors</span>
+        <button class="btn" onclick="loadDevices()">&#x21bb; Refresh</button>
+      </div>
+      <div id="deviceList" class="dev-list"><div class="dev-sub">Click Refresh to discover devices...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentScan = null;
+let activeCat = 'all';
+let activeStatus = 'all';
+let scansList = [];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function scoreClass(v) { return v >= 85 ? 'sc-high' : v >= 65 ? 'sc-med' : 'sc-low'; }
+function fillClass(v) { return v >= 85 ? 'fill-high' : v >= 65 ? 'fill-med' : 'fill-low'; }
+
+function showToast(msg, isErr) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (isErr ? ' err' : '');
+  el.style.display = 'block';
+  if (!isErr) setTimeout(() => { el.style.display = 'none'; }, 5000);
+}
+
+async function init() {
+  await refreshHistory();
+  if (scansList.length > 0) {
+    await loadScan(scansList[0].id);
+  } else {
+    await rescanLocal();
+  }
+}
+
+async function refreshHistory() {
+  const r = await fetch('/api/scans');
+  const d = await r.json();
+  scansList = d.scans || [];
+  document.getElementById('histCount').textContent = scansList.length;
+  const nav = document.getElementById('historyNav');
+  nav.innerHTML = scansList.slice(0, 12).map(s => `
+    <button class="nav-item ${currentScan && currentScan.id === s.id ? 'active' : ''}" onclick="loadScan('${esc(s.id)}')">
+      <span style="min-width:0;overflow:hidden">
+        <span class="nav-label"><span class="mode-tag">${esc(s.mode)}</span>${esc(s.target)}</span>
+        <span class="hist-sub">${new Date(s.timestamp).toLocaleString()}</span>
+      </span>
+      <span class="score-chip ${scoreClass(s.hardening_index)}">${s.hardening_index}</span>
+    </button>
+  `).join('') || '<div class="kpi-sub" style="padding:6px">No saved scans yet</div>';
+}
+
+async function loadScan(id) {
+  const r = await fetch('/api/scans/' + encodeURIComponent(id));
+  if (!r.ok) return showToast('Failed to load scan ' + id, true);
+  currentScan = await r.json();
+  activeCat = 'all';
+  activeStatus = 'all';
+  renderDashboard();
+  await refreshHistory();
+}
+
+function renderDashboard() {
+  if (!currentScan || !currentScan.report) return;
+  const rep = currentScan.report;
+  const host = rep.host || {};
+  const sum = rep.summary || {};
+  const findings = rep.findings || [];
+  const cats = Object.entries(rep.category_scores || {}).sort((a, b) => a[0].localeCompare(b[0]));
+
+  document.getElementById('topMeta').textContent =
+    `${host.hostname || currentScan.target} • ${host.os_version || host.os} (${host.arch || ''}) • ${new Date(rep.timestamp).toUTCString()}`;
+  document.getElementById('sideHost').textContent = host.hostname || currentScan.target;
+  document.getElementById('sideDur').textContent = `${rep.duration_ms} ms`;
+
+  if (rep.ledger) {
+    document.getElementById('sealTitle').textContent = `Ed25519 Ledger #${rep.ledger.index}`;
+    document.getElementById('sealSub').textContent = `Root ${rep.ledger.merkle_root.slice(0, 16)}...`;
+    document.getElementById('sideSeal').innerHTML = `<strong>Ed25519 + Merkle Verified</strong><br>Entry #${rep.ledger.index}<br><span class="mono">${esc(rep.ledger.merkle_root.slice(0, 18))}...</span>`;
+  } else {
+    document.getElementById('sealTitle').textContent = `${currentScan.mode.toUpperCase()} Scan Snapshot`;
+    document.getElementById('sealSub').textContent = `Target: ${currentScan.target}`;
+    document.getElementById('sideSeal').innerHTML = `<strong>Mode: ${esc(currentScan.mode.toUpperCase())}</strong><br>Saved to local scan history`;
+  }
+
+  document.getElementById('kpiScore').innerHTML = `${rep.hardening_index} <span style="font-size:14px;color:var(--muted);font-weight:600">/ 100</span>`;
+  document.getElementById('kpiScoreSub').textContent = `${cats.length} modules audited in ${rep.duration_ms} ms`;
+  document.getElementById('kpiCov').textContent = `${Math.round(rep.coverage_pct)}%`;
+  document.getElementById('kpiCovSub').textContent = `${sum.executed_checks || 0}/${sum.total_checks || 0} checks • ${sum.skipped_privilege || 0} skipped`;
+  document.getElementById('kpiRisk').textContent = `${sum.critical || 0} Crit • ${sum.warnings || 0} Warn • ${sum.suggestions || 0} Sugg`;
+
+  const tot = Math.max(1, findings.length);
+  document.getElementById('distBar').innerHTML = `
+    <div class="bar-crit" style="width:${((sum.critical||0)/tot)*100}%"></div>
+    <div class="bar-warn" style="width:${((sum.warnings||0)/tot)*100}%"></div>
+    <div class="bar-sugg" style="width:${((sum.suggestions||0)/tot)*100}%"></div>
+    <div class="bar-ok" style="width:${((sum.ok||0)/tot)*100}%"></div>`;
+
+  if (rep.intel && rep.intel.loaded) {
+    document.getElementById('kpiIntel').textContent = `Verified (${rep.intel.age_days}d)`;
+    document.getElementById('kpiIntelSub').textContent = `${rep.intel.cve_count} CVEs • ${rep.intel.kev_count} KEVs • ${rep.intel.ioc_count} IOCs`;
+  } else {
+    document.getElementById('kpiIntel').textContent = currentScan.mode.toUpperCase();
+    document.getElementById('kpiIntelSub').textContent = (rep.intel && rep.intel.warning) || 'Agentless / baseline scan';
+  }
+
+  const ab = document.getElementById('attackBanner');
+  if (rep.attack_paths && rep.attack_paths.length > 0) {
+    ab.style.display = 'block';
+    ab.innerHTML = `<div class="attack-title">Composite Attack Paths Detected (${rep.attack_paths.length})</div><ul class="attack-list">` +
+      rep.attack_paths.map(p => `<li><strong>[${esc(p.severity)}] ${esc(p.title)}</strong> — ${esc(p.description)} <span class="mono">(${esc((p.finding_ids||[]).join(', '))})</span></li>`).join('') + `</ul>`;
+  } else {
+    ab.style.display = 'none';
+  }
+
+  document.getElementById('moduleNav').innerHTML =
+    `<button class="nav-item ${activeCat==='all'?'active':''}" onclick="setCat('all')"><span class="nav-label">All Modules</span><span class="score-chip ${scoreClass(rep.hardening_index)}">${rep.hardening_index}</span></button>` +
+    cats.map(([k, v]) => `<button class="nav-item ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')"><span class="nav-label">${esc(k.toUpperCase())}</span><span class="score-chip ${scoreClass(v)}">${v}</span></button>`).join('');
+
+  document.getElementById('postureGrid').innerHTML = cats.map(([k, v]) => `
+    <div class="mod-card ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')">
+      <div class="mod-top"><span class="mod-name">${esc(k)}</span><span class="score-chip ${scoreClass(v)}">${v} / 100</span></div>
+      <div class="mod-bar"><div class="mod-bar-fill ${fillClass(v)}" style="width:${v}%"></div></div>
+    </div>`).join('');
+
+  const statuses = [
+    ['all', `All (${findings.length})`],
+    ['CRITICAL', `Critical (${sum.critical||0})`],
+    ['WARNING', `Warning (${sum.warnings||0})`],
+    ['SUGGESTION', `Suggestion (${sum.suggestions||0})`],
+    ['OK', `OK (${sum.ok||0})`],
+  ];
+  document.getElementById('statusChips').innerHTML = statuses.map(([st, lbl]) =>
+    `<button class="chip ${activeStatus===st?'active':''}" onclick="setStatus('${st}')">${lbl}</button>`
+  ).join('');
+
+  renderTable();
+}
+
+function setCat(c) { activeCat = (activeCat === c && c !== 'all') ? 'all' : c; renderDashboard(); }
+function setStatus(s) { activeStatus = s; renderDashboard(); }
+
+function renderTable() {
+  if (!currentScan || !currentScan.report) return;
+  const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
+  const rows = (currentScan.report.findings || []).filter(f => {
+    if (activeCat !== 'all' && f.category !== activeCat) return false;
+    if (activeStatus !== 'all' && f.status !== activeStatus) return false;
+    if (q && !JSON.stringify(f).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const tb = document.getElementById('findingsBody');
+  if (rows.length === 0) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px">No findings match the current filter.</td></tr>';
+    return;
+  }
+  tb.innerHTML = rows.map(f => {
+    const c = f.compliance || {};
+    const pills = [
+      ...(c.cwe || []), ...(c.owasp || []), ...(c.cis || []),
+      ...(c.nist || []).map(x => 'NIST:' + x)
+    ].map(t => `<span class="comp-pill">${esc(t)}</span>`).join('');
+    const fixCell = (f.remediation && f.status !== 'OK')
+      ? `<div class="fix-box">${esc(f.remediation)}</div>`
+      : `<span class="fix-ok">${f.status === 'OK' ? 'No action required' : 'Review evidence'}</span>`;
+    return `<tr>
+      <td><span class="badge st-${esc(f.status.toLowerCase())}">${esc(f.status)}</span></td>
+      <td class="mono" style="font-size:12px;color:#c7d6ee">${esc(f.id)}</td>
+      <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted)">${esc(f.category)}</td>
+      <td><strong>${esc(f.title)}</strong></td>
+      <td><div>${esc(f.evidence)}</div></td>
+      <td>${fixCell}</td>
+      <td><div class="pill-wrap mono">${pills}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+async function rescanLocal() {
+  const btn = document.getElementById('btnRescan');
+  btn.disabled = true;
+  showToast('Running full local host security & AI skill scan...');
+  try {
+    const r = await fetch('/api/scan/local', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Scan failed');
+    currentScan = d;
+    activeCat = 'all'; activeStatus = 'all';
+    renderDashboard();
+    await refreshHistory();
+    showToast(`Local rescan complete: Hardening Index ${d.hardening_index}/100 (${d.duration_ms} ms)`);
+  } catch (e) {
+    showToast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function openModal(tab) {
+  document.getElementById('scanModal').classList.add('open');
+  switchTab(tab || 'ip');
+}
+function closeModal() { document.getElementById('scanModal').classList.remove('open'); }
+function switchTab(tab) {
+  ['ip','ssh','devices'].forEach(t => {
+    document.getElementById('pane-' + t).style.display = (t === tab) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.getAttribute('data-tab') === tab));
+  if (tab === 'devices') loadDevices();
+}
+
+async function runIPScan() {
+  const target = document.getElementById('ipTarget').value.trim();
+  const ports = document.getElementById('ipPorts').value.trim();
+  if (!target) return showToast('Enter a target IP or hostname', true);
+  const btn = document.getElementById('btnRunIP');
+  btn.disabled = true;
+  showToast(`Scanning ${target} (ports + TLS/PQC)...`);
+  try {
+    const r = await fetch('/api/scan/ip', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({target, ports}) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'IP scan failed');
+    currentScan = d;
+    closeModal();
+    renderDashboard();
+    await refreshHistory();
+    showToast(`IP scan complete for ${target} (${d.duration_ms} ms)`);
+  } catch (e) { showToast(e.message, true); }
+  finally { btn.disabled = false; }
+}
+
+async function runSSHScan() {
+  const host = document.getElementById('sshHost').value.trim();
+  const port = parseInt(document.getElementById('sshPort').value, 10) || 22;
+  const user = document.getElementById('sshUser').value.trim();
+  const identity_file = document.getElementById('sshKey').value.trim();
+  if (!host) return showToast('Enter an SSH host', true);
+  const btn = document.getElementById('btnRunSSH');
+  btn.disabled = true;
+  showToast(`Running agentless SSH audit on ${user ? user+'@' : ''}${host}...`);
+  try {
+    const r = await fetch('/api/scan/ssh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({host, port, user, identity_file}) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'SSH scan failed');
+    currentScan = d;
+    closeModal();
+    renderDashboard();
+    await refreshHistory();
+    showToast(`SSH audit complete for ${host}`);
+  } catch (e) { showToast(e.message, true); }
+  finally { btn.disabled = false; }
+}
+
+async function loadDevices() {
+  const list = document.getElementById('deviceList');
+  list.innerHTML = '<div class="dev-sub">Discovering connected USB/ADB and LAN devices...</div>';
+  try {
+    const r = await fetch('/api/devices');
+    const d = await r.json();
+    const devs = d.devices || [];
+    if (devs.length === 0) {
+      list.innerHTML = '<div class="dev-sub">No ADB or LAN ARP neighbors discovered.</div>';
+      return;
+    }
+    list.innerHTML = devs.map(dev => `
+      <div class="dev-row">
+        <div class="dev-info">
+          <div class="dev-title"><span class="mode-tag">${esc(dev.kind)}</span>${esc(dev.label)}</div>
+          <div class="dev-sub mono">${esc(dev.address)} ${dev.mac ? '• ' + esc(dev.mac) : ''} • ${esc(dev.state)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn btn-primary" onclick="scanConnectedDevice('${esc(dev.kind)}','${esc(dev.address)}')">Scan</button>
+          ${dev.kind === 'lan' ? `<button class="btn" onclick="prefillSSH('${esc(dev.address)}')">SSH</button>` : ''}
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="dev-sub">Discovery error: ${esc(e.message)}</div>`;
+  }
+}
+
+function prefillSSH(addr) {
+  document.getElementById('sshHost').value = addr;
+  switchTab('ssh');
+}
+
+async function scanConnectedDevice(kind, address) {
+  showToast(`Scanning connected ${kind.toUpperCase()} device ${address}...`);
+  try {
+    const r = await fetch('/api/scan/device', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({kind, address}) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Device scan failed');
+    currentScan = d;
+    closeModal();
+    renderDashboard();
+    await refreshHistory();
+    showToast(`Connected device scan complete: ${address}`);
+  } catch (e) { showToast(e.message, true); }
+}
+
+init();
+</script>
+</body>
+</html>

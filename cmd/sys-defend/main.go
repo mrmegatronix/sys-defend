@@ -25,6 +25,7 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/intel"
 	"github.com/mrmegatronix/sys-defend/internal/ledger"
 	"github.com/mrmegatronix/sys-defend/internal/report"
+	"github.com/mrmegatronix/sys-defend/internal/server"
 )
 
 func allChecks() []engine.Check {
@@ -49,6 +50,8 @@ func main() {
 	switch os.Args[1] {
 	case "scan":
 		runScan(os.Args[2:])
+	case "serve":
+		runServe(os.Args[2:])
 	case "verify":
 		if len(os.Args) < 3 {
 			fmt.Fprintln(os.Stderr, "usage: sys-defend verify <check-id>")
@@ -77,6 +80,7 @@ func printUsage() {
 	fmt.Println("sys-defend — Cross-Platform System Security & AI Skill Scanner")
 	fmt.Println("Commands:")
 	fmt.Println("  scan [--categories c1,c2] [--intel bundle.json] [--json out.json] [--html out.html] [--active-probe] [--no-ledger]")
+	fmt.Println("  serve [--addr 127.0.0.1:8765] [--data-dir path] [--intel bundle.json] [--ledger-dir path]")
 	fmt.Println("  verify <check-id>")
 	fmt.Println("  list-checks")
 	fmt.Println("  ledger verify [--dir path]")
@@ -231,4 +235,29 @@ func runDB(args []string) {
 		os.Exit(1)
 	}
 	fmt.Printf("Signed sample offline intel bundle written: %s\n", args[1])
+}
+
+func runServe(args []string) {
+	fs := flag.NewFlagSet("serve", flag.ExitOnError)
+	addr := fs.String("addr", "127.0.0.1:8765", "Bind address for live dashboard")
+	dataDir := fs.String("data-dir", ".", "Directory to store scan history")
+	intelPath := fs.String("intel", "", "Path to signed offline threat-intel JSON bundle")
+	ledgerDir := fs.String("ledger-dir", "", "Directory for Ed25519+Merkle audit chain")
+	_ = fs.Parse(args)
+
+	srv, err := server.New(server.Config{
+		Addr:      *addr,
+		DataDir:   *dataDir,
+		IntelPath: *intelPath,
+		LedgerDir: *ledgerDir,
+		Checks:    allChecks(),
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "server init error: %v\n", err)
+		os.Exit(1)
+	}
+	if err := srv.Start(); err != nil {
+		fmt.Fprintf(os.Stderr, "server error: %v\n", err)
+		os.Exit(1)
+	}
 }

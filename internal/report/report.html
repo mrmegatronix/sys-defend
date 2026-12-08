@@ -102,11 +102,13 @@
   th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
-  .col-status { width: 118px; }
-  .col-id { width: 158px; }
-  .col-cat { width: 98px; }
-  .col-finding { width: 22%; }
-  .col-comp { width: 190px; }
+  .col-status { width: 112px; }
+  .col-id { width: 148px; }
+  .col-cat { width: 88px; }
+  .col-finding { width: 18%; }
+  .col-ev { width: 23%; }
+  .col-fix { width: 23%; }
+  .col-comp { width: 168px; }
 
   .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
   .st-ok { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
@@ -195,7 +197,7 @@
       </div>
       <div class="card">
         <div class="card-label">Risk Distribution</div>
-        <div class="kpi-val" style="font-size:22px;margin-top:8px">{{.Summary.Critical}} Crit &bull; {{.Summary.Warnings}} Warn &bull; {{.Summary.Suggestions}} Sugg</div>
+        <div class="kpi-val" style="font-size:clamp(14px,1.2vw,19px);margin-top:8px">{{.Summary.Critical}} Crit &bull; {{.Summary.Warnings}} Warn &bull; {{.Summary.Suggestions}} Sugg</div>
         <div class="dist-bar">
           <div class="bar-crit" style="width:{{printf "%.1f" (pct .Summary.Critical (len .Findings))}}%"></div>
           <div class="bar-warn" style="width:{{printf "%.1f" (pct .Summary.Warnings (len .Findings))}}%"></div>
@@ -205,7 +207,7 @@
       </div>
       <div class="card">
         <div class="card-label">Threat Intel Bundle</div>
-        <div class="kpi-val" style="font-size:22px;margin-top:8px">{{if .Intel.Loaded}}Verified ({{.Intel.AgeDays}}d){{else}}Baseline Only{{end}}</div>
+        <div class="kpi-val" style="font-size:clamp(15px,1.3vw,20px);margin-top:8px">{{if .Intel.Loaded}}Verified ({{.Intel.AgeDays}}d){{else}}Baseline Only{{end}}</div>
         <div class="kpi-sub">{{if .Intel.Loaded}}{{.Intel.CVECount}} CVEs &bull; {{.Intel.KEVCount}} KEVs &bull; {{.Intel.IOCCount}} IOCs{{else}}Pass --intel for offline CVE/IOC DB{{end}}</div>
       </div>
     </section>
@@ -258,7 +260,8 @@
             <th class="col-id">Finding ID</th>
             <th class="col-cat">Module</th>
             <th class="col-finding">Finding</th>
-            <th>Evidence &amp; Remediation</th>
+            <th class="col-ev">Evidence</th>
+            <th class="col-fix">Solution / Fix</th>
             <th class="col-comp">Compliance</th>
           </tr>
         </thead>
@@ -269,10 +272,12 @@
             <td class="mono" style="font-size:12px;color:#c7d6ee;word-break:break-word">{{.ID}}</td>
             <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap">{{.Category}}</td>
             <td><strong>{{.Title}}</strong></td>
+            <td><div class="ev-text">{{.Evidence}}</div></td>
             <td>
-              <div class="ev-text">{{.Evidence}}</div>
               {{if and .Remediation (ne .Status "OK")}}
-              <div class="fix-box"><strong>Remediation:</strong> {{.Remediation}}</div>
+              <div class="fix-box" style="margin-top:0">{{.Remediation}}</div>
+              {{else}}
+              <span style="font-size:12px;color:var(--muted)">{{if eq .Status "OK"}}No action required{{else}}Review evidence{{end}}</span>
               {{end}}
             </td>
             <td>
@@ -285,7 +290,7 @@
             </td>
           </tr>
           {{end}}
-          <tr id="emptyRow" style="display:none"><td colspan="6" class="empty-row">No findings match the current filter.</td></tr>
+          <tr id="emptyRow" style="display:none"><td colspan="7" class="empty-row">No findings match the current filter.</td></tr>
         </tbody>
       </table>
     </div>
