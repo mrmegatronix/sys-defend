@@ -103,11 +103,57 @@
   .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 260px; outline: none; }
   .search:focus { border-color: var(--indigo); }
 
-  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 1180px; }
-  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
-  th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
+  .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: hidden; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12.5px; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; }
+  th { background: var(--panel-alt); color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+  .meta-stack { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+  .meta-id { font-size: 11px; color: #c7d6ee; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta-mod { text-transform: uppercase; font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .toggle-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--border-strong); color: var(--text); padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; user-select: none; }
+  .toggle-pill.on { background: rgba(99, 102, 241, 0.22); border-color: var(--indigo); color: #fff; }
+  .toggle-pill input { accent-color: var(--indigo); margin: 0; cursor: pointer; }
+  /* Device Tree History */
+  .tree-dev { border: 1px solid var(--border); border-radius: 8px; background: rgba(17, 24, 39, 0.6); margin-bottom: 6px; overflow: hidden; }
+  .tree-dev > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; cursor: pointer; font-size: 12px; font-weight: 700; user-select: none; }
+  .tree-dev > summary::-webkit-details-marker { display: none; }
+  .tree-dev > summary:hover { background: rgba(99, 102, 241, 0.1); }
+  .tree-caret { display: inline-block; width: 12px; color: var(--muted); transition: transform .15s; flex-shrink: 0; }
+  .tree-dev[open] > summary .tree-caret { transform: rotate(90deg); }
+  .tree-branches { padding: 2px 6px 6px 14px; border-top: 1px solid rgba(31, 43, 66, 0.7); display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .tree-branch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px 5px 12px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 11px; cursor: pointer; text-align: left; width: 100%; }
+  .tree-branch::before { content: ""; position: absolute; left: 2px; top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
+  .tree-branch::after { content: ""; position: absolute; left: 2px; top: 50%; width: 7px; height: 1px; background: var(--border-strong); }
+  .tree-branch:hover { background: rgba(99, 102, 241, 0.1); border-color: var(--border); }
+  .tree-branch.active { background: rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.5); font-weight: 600; }
+  .delta-pos { color: var(--emerald); font-size: 10px; font-weight: 700; }
+  .delta-neg { color: var(--crimson); font-size: 10px; font-weight: 700; }
+  /* Second Opinion Badges */
+  .tri-box { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  .tri-confirmed { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .tri-fp { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .tri-review { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .tri-reason { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .btn-agent { background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(56,189,248,0.18)); border: 1px solid rgba(16,185,129,0.55); color: #d1fae5; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; text-align: center; }
+  .btn-agent:hover { background: rgba(16,185,129,0.35); }
+  .btn-gemini { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.45); color: #bae6fd; padding: 5px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; text-align: center; }
+  .btn-gemini:hover { background: rgba(56,189,248,0.28); }
+  .btn-gemini:disabled { opacity: 0.5; cursor: wait; }
+  /* Package Manager Tick Boxes */
+  .pkg-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 6px 0 4px; flex-wrap: wrap; }
+  .pkg-item { display: flex; align-items: flex-start; gap: 6px; list-style: none; margin-left: -14px; padding: 3px 4px; border-radius: 4px; }
+  .pkg-item:hover { background: rgba(99, 102, 241, 0.08); }
+  .pkg-item input[type=checkbox] { margin-top: 2px; accent-color: var(--emerald); cursor: pointer; flex-shrink: 0; }
+  /* Dockable CLI Console Drawer */
+  .console-drawer { display: none; position: fixed; left: 276px; right: 0; bottom: 0; height: 310px; background: #060a12; border-top: 2px solid var(--indigo); z-index: 45; flex-direction: column; box-shadow: 0 -14px 40px rgba(0,0,0,0.65); }
+  .console-drawer.open { display: flex; }
+  .console-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 14px; background: var(--sidebar); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .console-out { flex: 1; margin: 0; padding: 10px 14px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.45; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+  .console-bar { display: flex; gap: 8px; padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--border); align-items: center; }
+  .console-input { flex: 1; background: var(--bg); border: 1px solid var(--border-strong); color: #eef2f9; border-radius: 6px; padding: 7px 10px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; outline: none; }
+  .console-input:focus { border-color: var(--cyan); }
+  body.console-open main { padding-bottom: 340px; }
   .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
   .st-ok { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
   .st-warning { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
@@ -205,6 +251,7 @@
         <div id="topMeta" class="topbar-meta">Loading latest scan...</div>
       </div>
       <div class="topbar-right">
+        <button class="btn" onclick="toggleConsole()">&#x232A;_ Console</button>
         <button class="btn" onclick="openProcessModal()">&#x26A1; Processes</button>
         <button class="btn" onclick="openStorageModal()">&#x1F4BE; Storage &amp; Cleaner</button>
         <button class="btn" onclick="openModal('devices')">Connected Devices</button>
@@ -260,28 +307,36 @@
 
     <div class="section-head">
       <h2>Module Posture Overview</h2>
-      <span class="kpi-sub" style="margin:0">Click any module card or sidebar item to filter</span>
+      <span id="hiddenModNote" class="kpi-sub" style="margin:0">Click any module card or sidebar item to filter</span>
     </div>
     <section id="postureGrid" class="posture-grid"></section>
 
     <div class="toolbar">
-      <div id="statusChips" class="chips"></div>
-      <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST..." oninput="renderTable()">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label id="lblIssuesOnly" class="toggle-pill" title="Hide OK findings and modules scoring 100/100">
+          <input id="chkIssuesOnly" type="checkbox" onchange="toggleIssuesOnly(this.checked)"> Issues Only (Hide 100%)
+        </label>
+        <label id="lblHideFP" class="toggle-pill" title="Hide findings marked False Positive by Gemini 2nd Opinion">
+          <input id="chkHideFP" type="checkbox" onchange="toggleHideFP(this.checked)"> Hide AI False Positives
+        </label>
+        <div id="statusChips" class="chips"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn-agent" onclick="sendAllIssuesToAgent()">&#x1F680; Send All Issues to Agent</button>
+        <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST..." oninput="renderTable()">
+      </div>
     </div>
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th style="width:104px">Status</th>
-            <th style="width:136px">Finding ID</th>
-            <th style="width:82px">Module</th>
-            <th style="width:15%">Finding</th>
-            <th style="width:22%">Evidence &amp; Detailed Items</th>
-            <th style="width:18%">Solution / Fix</th>
-            <th style="width:112px">Break Risk %</th>
-            <th style="width:118px">AI Fix</th>
-            <th style="width:150px">Compliance &amp; Links</th>
+            <th style="width:13%">Status / Module</th>
+            <th style="width:32%">Finding &amp; Evidence</th>
+            <th style="width:21%">Solution / Fix</th>
+            <th style="width:10%">Break Risk</th>
+            <th style="width:13%">2nd Opinion (Gemini)</th>
+            <th style="width:11%">Actions</th>
           </tr>
         </thead>
         <tbody id="findingsBody"></tbody>
@@ -418,9 +473,33 @@
     <div id="aiModalRisk" class="kpi-sub" style="margin-bottom:8px"></div>
     <pre id="aiModalPrompt" class="prompt-pre"></pre>
     <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn-agent" onclick="sendCurrentModalToAgent()">&#x1F680; Send to Agent</button>
       <button class="btn btn-primary" onclick="copyCurrentAIPrompt()">Copy AI Fix Prompt</button>
       <button class="btn" onclick="closeAIModal()">Done</button>
     </div>
+  </div>
+</div>
+
+<!-- Built-in Streaming CLI Console Drawer -->
+<div id="consoleDrawer" class="console-drawer">
+  <div class="console-head">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <strong class="mono" style="font-size:12px;color:var(--cyan)">&gt;_ sys-defend CLI Console</strong>
+      <button class="btn-ai-sub" onclick="runConsoleCmd('sys-defend list-checks')">list-checks</button>
+      <button class="btn-ai-sub" onclick="runConsoleCmd('sys-defend ledger verify')">ledger verify</button>
+      <button class="btn-ai-sub" onclick="runConsoleCmd('uname -a && uptime')">sys info</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button id="btnConsoleStop" class="btn" style="padding:4px 9px;border-color:var(--crimson);color:#fca5a5" onclick="cancelConsole()" disabled>&#x25A0; Stop</button>
+      <button class="btn" style="padding:4px 9px" onclick="clearConsole()">Clear</button>
+      <button class="btn" style="padding:4px 9px" onclick="toggleConsole(false)">Hide</button>
+    </div>
+  </div>
+  <pre id="consoleOut" class="console-out">sys-defend built-in CLI console ready. Select package checkboxes or enter a command below.</pre>
+  <div class="console-bar">
+    <span class="mono" style="color:var(--emerald);font-weight:700">$</span>
+    <input id="consoleInput" class="console-input" placeholder="Enter command (e.g. winget upgrade, apt list --upgradable, sys-defend verify AI-001)..." onkeydown="consoleKeyDown(event)">
+    <button id="btnConsoleRun" class="btn btn-primary" onclick="runConsoleInput()">Run</button>
   </div>
 </div>
 
@@ -429,6 +508,12 @@ let currentScan = null;
 let activeCat = 'all';
 let activeStatus = 'all';
 let scansList = [];
+let deviceTree = [];
+let issuesOnly = localStorage.getItem('sd_issues_only') === '1';
+let hideFalsePositives = localStorage.getItem('sd_hide_fp') === '1';
+let consoleHistory = [];
+let consoleHistIdx = -1;
+let consoleBusy = false;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -445,6 +530,10 @@ function showToast(msg, isErr) {
 }
 
 async function init() {
+  document.getElementById('chkIssuesOnly').checked = issuesOnly;
+  document.getElementById('lblIssuesOnly').classList.toggle('on', issuesOnly);
+  document.getElementById('chkHideFP').checked = hideFalsePositives;
+  document.getElementById('lblHideFP').classList.toggle('on', hideFalsePositives);
   await refreshHistory();
   if (scansList.length > 0) {
     await loadScan(scansList[0].id);
@@ -453,21 +542,64 @@ async function init() {
   }
 }
 
+function toggleIssuesOnly(v) {
+  issuesOnly = !!v;
+  localStorage.setItem('sd_issues_only', issuesOnly ? '1' : '0');
+  document.getElementById('lblIssuesOnly').classList.toggle('on', issuesOnly);
+  if (issuesOnly && activeStatus === 'OK') activeStatus = 'all';
+  renderDashboard();
+}
+
+function toggleHideFP(v) {
+  hideFalsePositives = !!v;
+  localStorage.setItem('sd_hide_fp', hideFalsePositives ? '1' : '0');
+  document.getElementById('lblHideFP').classList.toggle('on', hideFalsePositives);
+  renderTable();
+}
+
 async function refreshHistory() {
-  const r = await fetch('/api/scans');
+  const r = await fetch('/api/scans/tree');
   const d = await r.json();
-  scansList = d.scans || [];
-  document.getElementById('histCount').textContent = scansList.length;
+  deviceTree = d.devices || [];
+  scansList = [];
+  deviceTree.forEach(dev => (dev.scans || []).forEach(s => scansList.push(s)));
+  scansList.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  document.getElementById('histCount').textContent = `${deviceTree.length} dev / ${scansList.length}`;
   const nav = document.getElementById('historyNav');
-  nav.innerHTML = scansList.slice(0, 12).map(s => `
-    <button class="nav-item ${currentScan && currentScan.id === s.id ? 'active' : ''}" onclick="loadScan('${esc(s.id)}')">
-      <span style="min-width:0;overflow:hidden">
-        <span class="nav-label"><span class="mode-tag">${esc(s.mode)}</span>${esc(s.target)}</span>
-        <span class="hist-sub">${new Date(s.timestamp).toLocaleString()}</span>
-      </span>
-      <span class="score-chip ${scoreClass(s.hardening_index)}">${s.hardening_index}</span>
-    </button>
-  `).join('') || '<div class="kpi-sub" style="padding:6px">No saved scans yet</div>';
+  if (deviceTree.length === 0) {
+    nav.innerHTML = '<div class="kpi-sub" style="padding:6px">No saved scans yet</div>';
+    return;
+  }
+  nav.innerHTML = deviceTree.map((dev, idx) => {
+    const hasActive = currentScan && (dev.scans || []).some(s => s.id === currentScan.id);
+    const openAttr = (hasActive || idx === 0) ? 'open' : '';
+    const branches = (dev.scans || []).slice(0, 15).map(s => {
+      let deltaHtml = '';
+      if (s.score_delta !== undefined && s.score_delta !== null && s.score_delta !== 0) {
+        deltaHtml = s.score_delta > 0
+          ? `<span class="delta-pos">+${s.score_delta}</span>`
+          : `<span class="delta-neg">${s.score_delta}</span>`;
+      }
+      return `<button class="tree-branch ${currentScan && currentScan.id === s.id ? 'active' : ''}" onclick="loadScan('${esc(s.id)}')">
+        <span style="min-width:0;overflow:hidden">
+          <span class="nav-label"><span class="mode-tag">${esc(s.mode)}</span>${new Date(s.timestamp).toLocaleString()}</span>
+          <span class="hist-sub">${s.critical||0} crit &bull; ${s.warnings||0} warn</span>
+        </span>
+        <span style="display:flex;align-items:center;gap:4px;flex-shrink:0">${deltaHtml}<span class="score-chip ${scoreClass(s.hardening_index)}">${s.hardening_index}</span></span>
+      </button>`;
+    }).join('');
+    return `<details class="tree-dev" ${openAttr}>
+      <summary>
+        <span style="display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden">
+          <span class="tree-caret">&#x25B8;</span>
+          <span class="nav-label">${esc(dev.label)}</span>
+          <span class="mono" style="font-size:10px;color:var(--muted)">(${dev.scan_count})</span>
+        </span>
+        <span class="score-chip ${scoreClass(dev.latest_score)}">${dev.latest_score}</span>
+      </summary>
+      <div class="tree-branches">${branches}</div>
+    </details>`;
+  }).join('');
 }
 
 async function loadScan(id) {
@@ -533,15 +665,26 @@ function renderDashboard() {
     ab.style.display = 'none';
   }
 
+  const visibleCats = issuesOnly ? cats.filter(([, v]) => v < 100) : cats;
+  const hiddenCount = cats.length - visibleCats.length;
+  if (issuesOnly && activeCat !== 'all' && !visibleCats.some(([k]) => k === activeCat)) {
+    activeCat = 'all';
+  }
+  document.getElementById('hiddenModNote').textContent = hiddenCount > 0
+    ? `${hiddenCount} module(s) scoring 100/100 hidden (Issues Only active)`
+    : 'Click any module card or sidebar item to filter';
+
   document.getElementById('moduleNav').innerHTML =
     `<button class="nav-item ${activeCat==='all'?'active':''}" onclick="setCat('all')"><span class="nav-label">All Modules</span><span class="score-chip ${scoreClass(rep.hardening_index)}">${rep.hardening_index}</span></button>` +
-    cats.map(([k, v]) => `<button class="nav-item ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')"><span class="nav-label">${esc(k.toUpperCase())}</span><span class="score-chip ${scoreClass(v)}">${v}</span></button>`).join('');
+    visibleCats.map(([k, v]) => `<button class="nav-item ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')"><span class="nav-label">${esc(k.toUpperCase())}</span><span class="score-chip ${scoreClass(v)}">${v}</span></button>`).join('');
 
-  document.getElementById('postureGrid').innerHTML = cats.map(([k, v]) => `
-    <div class="mod-card ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')">
-      <div class="mod-top"><span class="mod-name">${esc(k)}</span><span class="score-chip ${scoreClass(v)}">${v} / 100</span></div>
-      <div class="mod-bar"><div class="mod-bar-fill ${fillClass(v)}" style="width:${v}%"></div></div>
-    </div>`).join('');
+  document.getElementById('postureGrid').innerHTML = visibleCats.length > 0
+    ? visibleCats.map(([k, v]) => `
+        <div class="mod-card ${activeCat===k?'active':''}" onclick="setCat('${esc(k)}')">
+          <div class="mod-top"><span class="mod-name">${esc(k)}</span><span class="score-chip ${scoreClass(v)}">${v} / 100</span></div>
+          <div class="mod-bar"><div class="mod-bar-fill ${fillClass(v)}" style="width:${v}%"></div></div>
+        </div>`).join('')
+    : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--emerald)">All audited modules scored 100/100.</div>';
 
   const statuses = [
     ['all', `All (${findings.length})`],
@@ -588,6 +731,8 @@ function renderTable() {
   if (!currentScan || !currentScan.report) return;
   const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
   const rows = (currentScan.report.findings || []).filter(f => {
+    if (issuesOnly && f.status === 'OK') return false;
+    if (hideFalsePositives && f.ai_triage && f.ai_triage.verdict === 'FALSE_POSITIVE') return false;
     if (activeCat !== 'all' && f.category !== activeCat) return false;
     if (activeStatus !== 'all' && f.status !== activeStatus) return false;
     if (q && !JSON.stringify(f).toLowerCase().includes(q)) return false;
@@ -596,7 +741,7 @@ function renderTable() {
 
   const tb = document.getElementById('findingsBody');
   if (rows.length === 0) {
-    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:26px">No findings match the current filter.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:26px">No findings match the current filter.</td></tr>';
     return;
   }
   window._findingMap = {};
@@ -620,14 +765,29 @@ function renderTable() {
 
     let detailsHtml = '';
     if (f.details && f.details.length > 0) {
-      const items = f.details.map(d => {
+      const hasPkgActions = f.details.some(d => d.manager && d.package_id && d.action);
+      const items = f.details.map((d, di) => {
         const val = d.link
           ? `<a class="ext-link" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${esc(d.value)} &#x2197;</a>`
           : esc(d.value);
         const loc = d.location ? ` <span class="mono" style="color:var(--muted)">(${esc(d.location)})</span>` : '';
+        if (d.manager && d.package_id && d.action) {
+          return `<li class="pkg-item">
+            <input type="checkbox" class="pkg-chk-${key}" data-mgr="${esc(d.manager)}" data-pkg="${esc(d.package_id)}" data-act="${esc(d.action)}" id="pk_${key}_${di}">
+            <label for="pk_${key}_${di}" style="cursor:pointer"><span class="mode-tag">${esc(d.manager)}</span><strong>${esc(d.label)}:</strong> ${val}${loc}</label>
+          </li>`;
+        }
         return `<li><strong>${esc(d.label)}:</strong> ${val}${loc}</li>`;
       }).join('');
-      detailsHtml = `<details class="item-details"><summary>View ${f.details.length} detailed item(s)</summary><ul class="detail-ul">${items}</ul></details>`;
+      const pkgBar = hasPkgActions
+        ? `<div class="pkg-toolbar">
+             <label style="font-size:11px;cursor:pointer;display:flex;align-items:center;gap:5px;color:var(--cyan)">
+               <input type="checkbox" onchange="toggleAllPkgs('${key}', this.checked)"> Select All
+             </label>
+             <button class="btn-agent" onclick="applySelectedPackages('${key}')">&#x2B06; Install / Upgrade Selected</button>
+           </div>`
+        : '';
+      detailsHtml = `<details class="item-details" ${hasPkgActions ? 'open' : ''}><summary>View ${f.details.length} detailed item(s)${hasPkgActions ? ' (tick boxes to install/upgrade)' : ''}</summary>${pkgBar}<ul class="detail-ul">${items}</ul></details>`;
     }
 
     const fixCell = (f.remediation && f.status !== 'OK')
@@ -640,25 +800,232 @@ function renderTable() {
       <div class="risk-bar"><div class="risk-bar-fill" style="width:${Math.min(100, pct)}%;background:${riskFillColor(pct)}"></div></div>
       ${f.breaking_note ? `<div class="risk-note">${esc(f.breaking_note)}</div>` : ''}`;
 
-    const aiCell = (f.ai_fix_prompt && f.status !== 'OK')
+    let triCell = '<span class="fix-ok">N/A</span>';
+    if (f.status !== 'OK') {
+      if (f.ai_triage && f.ai_triage.verdict) {
+        const v = f.ai_triage.verdict;
+        const cls = v === 'CONFIRMED' ? 'tri-confirmed' : v === 'FALSE_POSITIVE' ? 'tri-fp' : 'tri-review';
+        const lbl = v === 'FALSE_POSITIVE' ? 'False Positive' : v === 'CONFIRMED' ? 'Confirmed Issue' : 'Needs Review';
+        triCell = `<div class="tri-box">
+          <span class="badge ${cls}">${lbl} (${f.ai_triage.confidence||0}%)</span>
+          <div class="tri-reason">${esc(f.ai_triage.reasoning || '')}</div>
+          <button id="btnTri_${key}" class="btn-ai-sub" onclick="requestSecondOpinion('${key}')">&#x21bb; Re-verify</button>
+        </div>`;
+      } else {
+        triCell = `<div class="tri-box">
+          <button id="btnTri_${key}" class="btn-gemini" onclick="requestSecondOpinion('${key}')">&#x2726; 2nd Opinion</button>
+          <span class="tri-reason">On-demand Gemini check</span>
+        </div>`;
+      }
+    }
+
+    const actionCell = (f.status !== 'OK')
       ? `<div class="ai-actions">
+           <button class="btn-agent" onclick="sendFindingToAgent('${key}')">&#x1F680; Send to Agent</button>
            <button class="btn-ai" onclick="openAIModal('${key}')">&#x2728; AI Fix</button>
            <button class="btn-ai-sub" onclick="quickCopyAI('${key}')">Copy Prompt</button>
          </div>`
-      : `<span class="fix-ok">N/A</span>`;
+      : `<span class="fix-ok">Pass</span>`;
+
+    const compBlock = (extraRefs || pills) ? `<div class="pill-wrap mono" style="margin-top:6px">${extraRefs}${pills}</div>` : '';
 
     return `<tr>
-      <td><span class="badge st-${esc(f.status.toLowerCase())}">${esc(f.status)}</span></td>
-      <td class="mono" style="font-size:12px;color:#c7d6ee">${esc(f.id)}</td>
-      <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted)">${esc(f.category)}</td>
-      <td><strong>${esc(f.title)}</strong></td>
-      <td><div>${esc(f.evidence)}</div>${detailsHtml}</td>
+      <td>
+        <div class="meta-stack">
+          <span class="badge st-${esc(f.status.toLowerCase())}">${esc(f.status)}</span>
+          <span class="meta-mod">${esc(f.category)}</span>
+          <span class="mono meta-id" title="${esc(f.id)}">${esc(f.id)}</span>
+        </div>
+      </td>
+      <td>
+        <div style="font-weight:700;margin-bottom:3px">${esc(f.title)}</div>
+        <div style="color:#cbd5e1">${esc(f.evidence)}</div>
+        ${detailsHtml}
+        ${compBlock}
+      </td>
       <td>${fixCell}</td>
       <td>${riskCell}</td>
-      <td>${aiCell}</td>
-      <td><div class="pill-wrap mono">${extraRefs}${pills}</div></td>
+      <td>${triCell}</td>
+      <td>${actionCell}</td>
     </tr>`;
   }).join('');
+}
+
+async function requestSecondOpinion(key) {
+  const f = (window._findingMap || {})[key];
+  if (!f || !currentScan) return;
+  const btn = document.getElementById('btnTri_' + key);
+  if (btn) { btn.disabled = true; btn.textContent = 'Asking Gemini...'; }
+  try {
+    const r = await fetch('/api/scans/' + encodeURIComponent(currentScan.id) + '/triage', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ finding_id: f.id })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Gemini second opinion failed');
+    f.ai_triage = d.ai_triage;
+    const found = (currentScan.report.findings || []).find(x => x.id === f.id);
+    if (found) found.ai_triage = d.ai_triage;
+    renderTable();
+    showToast(`Gemini 2nd Opinion for ${f.id}: ${d.ai_triage.verdict} (${d.ai_triage.confidence}%)`);
+  } catch (e) {
+    showToast(e.message, true);
+    if (btn) { btn.disabled = false; btn.textContent = '✦ 2nd Opinion'; }
+  }
+}
+
+async function dispatchPromptToAgent(promptText) {
+  if (!promptText) return showToast('No remediation prompt available.', true);
+  try {
+    const r = await fetch('/api/agent/send', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ prompt: promptText, target: 'auto' })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Agent dispatch failed');
+    try { await navigator.clipboard.writeText(promptText); } catch {}
+    showToast(d.message || 'Sent to Agent & copied prompt to clipboard.');
+  } catch (e) {
+    showToast(e.message, true);
+  }
+}
+
+async function sendFindingToAgent(key) {
+  const f = (window._findingMap || {})[key];
+  if (!f) return;
+  await dispatchPromptToAgent(f.ai_fix_prompt || `Fix ${f.id}: ${f.title}\nEvidence: ${f.evidence}\nRemediation: ${f.remediation || ''}`);
+}
+
+async function sendCurrentModalToAgent() {
+  await dispatchPromptToAgent(currentAIPrompt);
+}
+
+async function sendAllIssuesToAgent() {
+  if (!currentScan || !currentScan.report) return;
+  const issues = (currentScan.report.findings || []).filter(f => {
+    if (f.status === 'OK') return false;
+    if (hideFalsePositives && f.ai_triage && f.ai_triage.verdict === 'FALSE_POSITIVE') return false;
+    return true;
+  });
+  if (issues.length === 0) return showToast('No open issues to send to agent.');
+  const host = currentScan.report.host || {};
+  const lines = [
+    `Fix ${issues.length} open sys-defend security issue(s) on ${host.hostname || currentScan.target} (${host.os_version || host.os || ''}):`,
+    ''
+  ];
+  issues.slice(0, 25).forEach((f, i) => {
+    lines.push(`${i+1}. [${f.status}] ${f.id} — ${f.title}`);
+    lines.push(`   Evidence: ${f.evidence}`);
+    if (f.remediation) lines.push(`   Fix: ${f.remediation}`);
+  });
+  await dispatchPromptToAgent(lines.join('\n'));
+}
+
+function toggleAllPkgs(key, checked) {
+  document.querySelectorAll('.pkg-chk-' + key).forEach(el => { el.checked = !!checked; });
+}
+
+async function applySelectedPackages(key) {
+  const items = [];
+  document.querySelectorAll('.pkg-chk-' + key + ':checked').forEach(el => {
+    items.push({
+      manager: el.getAttribute('data-mgr'),
+      package_id: el.getAttribute('data-pkg'),
+      action: el.getAttribute('data-act')
+    });
+  });
+  if (items.length === 0) return showToast('Tick at least one package checkbox first.', true);
+  toggleConsole(true);
+  await streamToConsole('/api/packages/apply', { items });
+}
+
+function toggleConsole(force) {
+  const el = document.getElementById('consoleDrawer');
+  const open = (typeof force === 'boolean') ? force : !el.classList.contains('open');
+  el.classList.toggle('open', open);
+  document.body.classList.toggle('console-open', open);
+  if (open) setTimeout(() => document.getElementById('consoleInput').focus(), 50);
+}
+
+function clearConsole() {
+  document.getElementById('consoleOut').textContent = '';
+}
+
+function appendConsole(text) {
+  const out = document.getElementById('consoleOut');
+  out.textContent += text;
+  out.scrollTop = out.scrollHeight;
+}
+
+function consoleKeyDown(ev) {
+  const inp = document.getElementById('consoleInput');
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    runConsoleInput();
+  } else if (ev.key === 'ArrowUp' && consoleHistory.length > 0) {
+    ev.preventDefault();
+    consoleHistIdx = Math.min(consoleHistory.length - 1, consoleHistIdx + 1);
+    inp.value = consoleHistory[consoleHistory.length - 1 - consoleHistIdx];
+  } else if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    consoleHistIdx = Math.max(-1, consoleHistIdx - 1);
+    inp.value = consoleHistIdx >= 0 ? consoleHistory[consoleHistory.length - 1 - consoleHistIdx] : '';
+  }
+}
+
+async function runConsoleInput() {
+  const inp = document.getElementById('consoleInput');
+  const cmd = inp.value.trim();
+  if (!cmd) return;
+  consoleHistory.push(cmd);
+  consoleHistIdx = -1;
+  inp.value = '';
+  await runConsoleCmd(cmd);
+}
+
+async function runConsoleCmd(cmd) {
+  toggleConsole(true);
+  await streamToConsole('/api/console/exec', { command: cmd });
+}
+
+async function streamToConsole(endpoint, payload) {
+  if (consoleBusy) return showToast('Console is busy — wait or click Stop.', true);
+  consoleBusy = true;
+  document.getElementById('btnConsoleStop').disabled = false;
+  document.getElementById('btnConsoleRun').disabled = true;
+  appendConsole('\n');
+  try {
+    const r = await fetch(endpoint, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) {
+      const txt = await r.text();
+      appendConsole('[error] ' + txt + '\n');
+      return;
+    }
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      appendConsole(dec.decode(value, { stream: true }));
+    }
+  } catch (e) {
+    appendConsole('[stream error] ' + e.message + '\n');
+  } finally {
+    consoleBusy = false;
+    document.getElementById('btnConsoleStop').disabled = true;
+    document.getElementById('btnConsoleRun').disabled = false;
+  }
+}
+
+async function cancelConsole() {
+  await fetch('/api/console/cancel', { method: 'POST' });
+  appendConsole('\n[cancel requested]\n');
 }
 
 function openAIModal(key) {

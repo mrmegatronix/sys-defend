@@ -51,10 +51,21 @@ type ComplianceTags struct {
 }
 
 type DetailItem struct {
-	Label    string `json:"label"`
-	Value    string `json:"value"`
-	Location string `json:"location,omitempty"`
-	Link     string `json:"link,omitempty"`
+	Label     string `json:"label"`
+	Value     string `json:"value"`
+	Location  string `json:"location,omitempty"`
+	Link      string `json:"link,omitempty"`
+	Manager   string `json:"manager,omitempty"`    // winget | apt | dnf | flatpak | snap | choco | cargo
+	PackageID string `json:"package_id,omitempty"` // exact package identifier for install/upgrade
+	Action    string `json:"action,omitempty"`     // install | upgrade
+}
+
+type AITriage struct {
+	Verdict    string    `json:"verdict"`    // CONFIRMED | FALSE_POSITIVE | NEEDS_REVIEW
+	Confidence int       `json:"confidence"` // 0-100
+	Reasoning  string    `json:"reasoning"`
+	Model      string    `json:"model"`
+	VerifiedAt time.Time `json:"verified_at"`
 }
 
 type ReferenceLink struct {
@@ -74,6 +85,7 @@ type Finding struct {
 	BreakingRiskPct int             `json:"breaking_risk_pct"`
 	BreakingNote    string          `json:"breaking_note,omitempty"`
 	AIFixPrompt     string          `json:"ai_fix_prompt,omitempty"`
+	AITriage        *AITriage       `json:"ai_triage,omitempty"`
 	Details         []DetailItem    `json:"details,omitempty"`
 	References      []ReferenceLink `json:"references,omitempty"`
 	Compliance      ComplianceTags  `json:"compliance,omitempty"`
@@ -176,6 +188,7 @@ type ScanOptions struct {
 	NmapTarget           string
 	GeoIPPath            string
 	CryptoScopePath      string
+	WorkspacePath        string
 	VTEnabled            bool
 	VTAPIKey             string
 	LedgerDir            string

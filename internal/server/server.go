@@ -21,6 +21,7 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/processes"
 	"github.com/mrmegatronix/sys-defend/internal/remote"
 	"github.com/mrmegatronix/sys-defend/internal/storage"
+	"github.com/mrmegatronix/sys-defend/internal/triage"
 )
 
 //go:embed dashboard.html
@@ -42,14 +43,27 @@ type Config struct {
 
 type StoredScan struct {
 	ID             string             `json:"id"`
+	DeviceID       string             `json:"device_id,omitempty"`
 	Mode           string             `json:"mode"` // local | ip | ssh | adb
 	Target         string             `json:"target"`
 	Timestamp      time.Time          `json:"timestamp"`
 	HardeningIndex int                `json:"hardening_index"`
+	ScoreDelta     *int               `json:"score_delta,omitempty"`
 	Critical       int                `json:"critical"`
 	Warnings       int                `json:"warnings"`
 	DurationMs     int64              `json:"duration_ms"`
 	Report         *engine.ScanReport `json:"report,omitempty"`
+}
+
+type DeviceTreeNode struct {
+	DeviceID       string       `json:"device_id"`
+	Label          string       `json:"label"`
+	PrimaryMode    string       `json:"primary_mode"`
+	LatestScore    int          `json:"latest_score"`
+	LatestScanID   string       `json:"latest_scan_id"`
+	LastTimestamp  time.Time    `json:"last_timestamp"`
+	ScanCount      int          `json:"scan_count"`
+	Scans          []StoredScan `json:"scans"`
 }
 
 type ScanProgress struct {
@@ -71,6 +85,8 @@ type Server struct {
 	progMu    sync.RWMutex
 	progress  ScanProgress
 	progStart time.Time
+	console   consoleManager
+	triage    *triage.SecondOpinionRunner
 }
 
 func New(cfg Config) (*Server, error) {
@@ -84,7 +100,7 @@ func New(cfg Config) (*Server, error) {
 	if err := os.MkdirAll(scansDir, 0o700); err != nil {
 		return nil, err
 	}
-	s := &Server{cfg: cfg, scansDir: scansDir}
+	s := &Server{cfg: cfg, scansDir: scansDir, triage: triage.NewRunner()}
 	s.importExistingReport()
 	return s, nil
 }
@@ -114,6 +130,7 @@ func (s *Server) saveScan(mode, target string, rep *engine.ScanReport) (*StoredS
 	id := fmt.Sprintf("%s_%s_%s", rep.Timestamp.UTC().Format("20060102-150405"), mode, safeTarget)
 	rec := &StoredScan{
 		ID:             id,
+		DeviceID:       safeTarget,
 		Mode:           mode,
 		Target:         target,
 		Timestamp:      rep.Timestamp.UTC(),
@@ -123,36 +140,76 @@ func (s *Server) saveScan(mode, target string, rep *engine.ScanReport) (*StoredS
 		DurationMs:     rep.DurationMs,
 		Report:         rep,
 	}
-	b, err := json.MarshalIndent(rec, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	if err := os.WriteFile(filepath.Join(s.scansDir, id+".json"), b, 0o600); err != nil {
+	if err := s.writeScanRecordLocked(rec); err != nil {
 		return nil, err
 	}
 	return rec, nil
+}
+
+func (s *Server) writeScanRecordLocked(rec *StoredScan) error {
+	devSlug := rec.DeviceID
+	if devSlug == "" {
+		devSlug = sanitizeID(rec.Target)
+		rec.DeviceID = devSlug
+	}
+	devDir := filepath.Join(s.scansDir, devSlug)
+	if err := os.MkdirAll(devDir, 0o700); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(rec, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(devDir, filepath.Base(rec.ID)+".json"), b, 0o600)
+}
+
+func (s *Server) scanFilePathsLocked() []string {
+	var paths []string
+	entries, err := os.ReadDir(s.scansDir)
+	if err != nil {
+		return paths
+	}
+	for _, e := range entries {
+		full := filepath.Join(s.scansDir, e.Name())
+		if e.IsDir() {
+			sub, err := os.ReadDir(full)
+			if err != nil {
+				continue
+			}
+			for _, se := range sub {
+				if !se.IsDir() && strings.HasSuffix(se.Name(), ".json") {
+					paths = append(paths, filepath.Join(full, se.Name()))
+				}
+			}
+		} else if strings.HasSuffix(e.Name(), ".json") {
+			// Legacy flat file support
+			paths = append(paths, full)
+		}
+	}
+	return paths
 }
 
 func (s *Server) listScans() ([]StoredScan, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	entries, err := os.ReadDir(s.scansDir)
-	if err != nil {
-		return nil, err
-	}
+	seen := map[string]bool{}
 	var out []StoredScan
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		raw, err := os.ReadFile(filepath.Join(s.scansDir, e.Name()))
+	for _, p := range s.scanFilePathsLocked() {
+		raw, err := os.ReadFile(p)
 		if err != nil {
 			continue
 		}
 		var rec StoredScan
 		if err := json.Unmarshal(raw, &rec); err != nil {
 			continue
+		}
+		if rec.ID == "" || seen[rec.ID] {
+			continue
+		}
+		seen[rec.ID] = true
+		if rec.DeviceID == "" {
+			rec.DeviceID = sanitizeID(rec.Target)
 		}
 		rec.Report = nil // lightweight summary for list
 		out = append(out, rec)
@@ -163,18 +220,84 @@ func (s *Server) listScans() ([]StoredScan, error) {
 	return out, nil
 }
 
+func (s *Server) buildDeviceTree() ([]DeviceTreeNode, error) {
+	scans, err := s.listScans()
+	if err != nil {
+		return nil, err
+	}
+	byDev := map[string]*DeviceTreeNode{}
+	for _, sc := range scans {
+		devID := sc.DeviceID
+		if devID == "" {
+			devID = sanitizeID(sc.Target)
+		}
+		node, ok := byDev[devID]
+		if !ok {
+			node = &DeviceTreeNode{
+				DeviceID:      devID,
+				Label:         sc.Target,
+				PrimaryMode:   sc.Mode,
+				LatestScore:   sc.HardeningIndex,
+				LatestScanID:  sc.ID,
+				LastTimestamp: sc.Timestamp,
+			}
+			byDev[devID] = node
+		}
+		node.Scans = append(node.Scans, sc)
+	}
+	var tree []DeviceTreeNode
+	for _, node := range byDev {
+		sort.Slice(node.Scans, func(i, j int) bool {
+			return node.Scans[i].Timestamp.After(node.Scans[j].Timestamp)
+		})
+		for i := 0; i < len(node.Scans)-1; i++ {
+			delta := node.Scans[i].HardeningIndex - node.Scans[i+1].HardeningIndex
+			node.Scans[i].ScoreDelta = &delta
+		}
+		node.ScanCount = len(node.Scans)
+		if node.ScanCount > 0 {
+			node.LatestScore = node.Scans[0].HardeningIndex
+			node.LatestScanID = node.Scans[0].ID
+			node.LastTimestamp = node.Scans[0].Timestamp
+			node.Label = node.Scans[0].Target
+			node.PrimaryMode = node.Scans[0].Mode
+		}
+		tree = append(tree, *node)
+	}
+	sort.Slice(tree, func(i, j int) bool {
+		return tree[i].LastTimestamp.After(tree[j].LastTimestamp)
+	})
+	return tree, nil
+}
+
+func (s *Server) findScanPathLocked(id string) (string, error) {
+	clean := filepath.Base(id) + ".json"
+	for _, p := range s.scanFilePathsLocked() {
+		if filepath.Base(p) == clean {
+			return p, nil
+		}
+	}
+	return "", os.ErrNotExist
+}
+
 func (s *Server) getScan(id string) (*StoredScan, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	clean := filepath.Base(id)
-	raw, err := os.ReadFile(filepath.Join(s.scansDir, clean+".json"))
+	p, err := s.findScanPathLocked(id)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := os.ReadFile(p)
 	if err != nil {
 		return nil, err
 	}
 	var rec StoredScan
 	if err := json.Unmarshal(raw, &rec); err != nil {
 		return nil, err
+	}
+	if rec.DeviceID == "" {
+		rec.DeviceID = sanitizeID(rec.Target)
 	}
 	return &rec, nil
 }
@@ -194,7 +317,12 @@ func (s *Server) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": engine.ToolVersion})
 	})
 	mux.HandleFunc("/api/scans", s.handleListScans)
-	mux.HandleFunc("/api/scans/", s.handleGetScan)
+	mux.HandleFunc("/api/scans/tree", s.handleScansTree)
+	mux.HandleFunc("/api/scans/", s.handleScanByID)
+	mux.HandleFunc("/api/agent/send", s.handleAgentSend)
+	mux.HandleFunc("/api/packages/apply", s.handlePackagesApply)
+	mux.HandleFunc("/api/console/exec", s.handleConsoleExec)
+	mux.HandleFunc("/api/console/cancel", s.handleConsoleCancel)
 	mux.HandleFunc("/api/progress", s.handleProgress)
 	mux.HandleFunc("/api/scan/local", s.handleScanLocal)
 	mux.HandleFunc("/api/scan/ip", s.handleScanIP)
@@ -230,18 +358,97 @@ func (s *Server) handleListScans(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"scans": scans})
 }
 
-func (s *Server) handleGetScan(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/api/scans/")
-	if id == "" {
+func (s *Server) handleScansTree(w http.ResponseWriter, _ *http.Request) {
+	tree, err := s.buildDeviceTree()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"devices": tree})
+}
+
+func (s *Server) handleScanByID(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/api/scans/")
+	if rest == "" {
 		writeErr(w, http.StatusBadRequest, "missing scan id")
 		return
 	}
-	rec, err := s.getScan(id)
+	if strings.HasSuffix(rest, "/triage") {
+		scanID := strings.TrimSuffix(rest, "/triage")
+		s.handleTriageFinding(w, r, scanID)
+		return
+	}
+	rec, err := s.getScan(rest)
 	if err != nil {
 		writeErr(w, http.StatusNotFound, "scan not found")
 		return
 	}
 	writeJSON(w, http.StatusOK, rec)
+}
+
+func (s *Server) handleTriageFinding(w http.ResponseWriter, r *http.Request, scanID string) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		FindingID string `json:"finding_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.FindingID) == "" {
+		writeErr(w, http.StatusBadRequest, "finding_id is required")
+		return
+	}
+	rec, err := s.getScan(scanID)
+	if err != nil || rec.Report == nil {
+		writeErr(w, http.StatusNotFound, "scan not found")
+		return
+	}
+	idx := -1
+	for i := range rec.Report.Findings {
+		if rec.Report.Findings[i].ID == req.FindingID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		writeErr(w, http.StatusNotFound, "finding not found in scan")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 50*time.Second)
+	defer cancel()
+	verdict, err := s.triage.VerifyFinding(ctx, rec.Report.Findings[idx], rec.Report.Host)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+
+	s.mu.Lock()
+	rec.Report.Findings[idx].AITriage = verdict
+	_ = s.writeScanRecordLocked(rec)
+	s.mu.Unlock()
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"finding_id": req.FindingID,
+		"ai_triage":  verdict,
+	})
+}
+
+func (s *Server) handleAgentSend(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req struct {
+		Prompt string `json:"prompt"`
+		Target string `json:"target"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Prompt) == "" {
+		writeErr(w, http.StatusBadRequest, "prompt is required")
+		return
+	}
+	res := triage.DispatchToAgent(s.cfg.DataDir, req.Prompt, req.Target)
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (s *Server) setProgress(active bool, mode, target, phase, mod string, done, total, pct int) {

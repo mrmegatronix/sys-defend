@@ -28,6 +28,8 @@ type baselineTool struct {
 	Binaries   []string
 	PkgMatch   []string
 	InstallCmd string
+	Manager    string
+	PackageID  string
 	URL        string
 }
 
@@ -44,21 +46,21 @@ func checkMissingCommonSoftware(hf *facts.HostFacts) []engine.Finding {
 	var baseline []baselineTool
 	if runtime.GOOS == "windows" {
 		baseline = []baselineTool{
-			{Name: "PowerShell 7 (pwsh)", Binaries: []string{"pwsh"}, PkgMatch: []string{"powershell 7"}, InstallCmd: "winget install Microsoft.PowerShell", URL: "https://github.com/PowerShell/PowerShell/releases"},
-			{Name: "Git", Binaries: []string{"git"}, PkgMatch: []string{"git"}, InstallCmd: "winget install Git.Git", URL: "https://git-scm.com/downloads"},
-			{Name: "7-Zip", Binaries: []string{"7z"}, PkgMatch: []string{"7-zip"}, InstallCmd: "winget install 7zip.7zip", URL: "https://www.7-zip.org/"},
+			{Name: "PowerShell 7 (pwsh)", Binaries: []string{"pwsh"}, PkgMatch: []string{"powershell 7"}, InstallCmd: "winget install Microsoft.PowerShell", Manager: "winget", PackageID: "Microsoft.PowerShell", URL: "https://github.com/PowerShell/PowerShell/releases"},
+			{Name: "Git", Binaries: []string{"git"}, PkgMatch: []string{"git"}, InstallCmd: "winget install Git.Git", Manager: "winget", PackageID: "Git.Git", URL: "https://git-scm.com/downloads"},
+			{Name: "7-Zip", Binaries: []string{"7z"}, PkgMatch: []string{"7-zip"}, InstallCmd: "winget install 7zip.7zip", Manager: "winget", PackageID: "7zip.7zip", URL: "https://www.7-zip.org/"},
 			{Name: "OpenSSH Client", Binaries: []string{"ssh"}, PkgMatch: []string{"openssh"}, InstallCmd: "Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0", URL: "https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse"},
-			{Name: "GitHub CLI (gh)", Binaries: []string{"gh"}, PkgMatch: []string{"github cli"}, InstallCmd: "winget install GitHub.cli", URL: "https://cli.github.com/"},
-			{Name: "Sysinternals Suite", Binaries: []string{"procexp64", "autorunsc", "sigcheck64"}, PkgMatch: []string{"sysinternals"}, InstallCmd: "winget install Microsoft.Sysinternals.Suite", URL: "https://learn.microsoft.com/en-us/sysinternals/downloads/sysinternals-suite"},
-			{Name: "YARA-X (Optional Malware Sidecar)", Binaries: []string{"yr"}, PkgMatch: []string{"yara"}, InstallCmd: "winget install VirusTotal.YARA-X", URL: "https://virustotal.github.io/yara-x/"},
+			{Name: "GitHub CLI (gh)", Binaries: []string{"gh"}, PkgMatch: []string{"github cli"}, InstallCmd: "winget install GitHub.cli", Manager: "winget", PackageID: "GitHub.cli", URL: "https://cli.github.com/"},
+			{Name: "Sysinternals Suite", Binaries: []string{"procexp64", "autorunsc", "sigcheck64"}, PkgMatch: []string{"sysinternals"}, InstallCmd: "winget install Microsoft.Sysinternals.Suite", Manager: "winget", PackageID: "Microsoft.Sysinternals.Suite", URL: "https://learn.microsoft.com/en-us/sysinternals/downloads/sysinternals-suite"},
+			{Name: "YARA-X (Optional Malware Sidecar)", Binaries: []string{"yr"}, PkgMatch: []string{"yara"}, InstallCmd: "winget install VirusTotal.YARA-X", Manager: "winget", PackageID: "VirusTotal.YARA-X", URL: "https://virustotal.github.io/yara-x/"},
 		}
 	} else {
 		baseline = []baselineTool{
-			{Name: "fwupd (LVFS Firmware Updater)", Binaries: []string{"fwupdmgr"}, PkgMatch: []string{"fwupd"}, InstallCmd: "sudo apt-get install -y fwupd", URL: "https://fwupd.org/"},
-			{Name: "fail2ban (Intrusion Prevention)", Binaries: []string{"fail2ban-client"}, PkgMatch: []string{"fail2ban"}, InstallCmd: "sudo apt-get install -y fail2ban", URL: "https://github.com/fail2ban/fail2ban"},
-			{Name: "auditd (Linux Audit Framework)", Binaries: []string{"auditctl"}, PkgMatch: []string{"auditd"}, InstallCmd: "sudo apt-get install -y auditd", URL: "https://github.com/linux-audit/audit-userspace"},
-			{Name: "unattended-upgrades", Binaries: []string{"unattended-upgrade"}, PkgMatch: []string{"unattended-upgrades"}, InstallCmd: "sudo apt-get install -y unattended-upgrades", URL: "https://wiki.debian.org/UnattendedUpgrades"},
-			{Name: "YARA-X (Optional Malware Sidecar)", Binaries: []string{"yr"}, PkgMatch: []string{"yara"}, InstallCmd: "cargo install yara-x-cli", URL: "https://virustotal.github.io/yara-x/"},
+			{Name: "fwupd (LVFS Firmware Updater)", Binaries: []string{"fwupdmgr"}, PkgMatch: []string{"fwupd"}, InstallCmd: "sudo apt-get install -y fwupd", Manager: "apt", PackageID: "fwupd", URL: "https://fwupd.org/"},
+			{Name: "fail2ban (Intrusion Prevention)", Binaries: []string{"fail2ban-client"}, PkgMatch: []string{"fail2ban"}, InstallCmd: "sudo apt-get install -y fail2ban", Manager: "apt", PackageID: "fail2ban", URL: "https://github.com/fail2ban/fail2ban"},
+			{Name: "auditd (Linux Audit Framework)", Binaries: []string{"auditctl"}, PkgMatch: []string{"auditd"}, InstallCmd: "sudo apt-get install -y auditd", Manager: "apt", PackageID: "auditd", URL: "https://github.com/linux-audit/audit-userspace"},
+			{Name: "unattended-upgrades", Binaries: []string{"unattended-upgrade"}, PkgMatch: []string{"unattended-upgrades"}, InstallCmd: "sudo apt-get install -y unattended-upgrades", Manager: "apt", PackageID: "unattended-upgrades", URL: "https://wiki.debian.org/UnattendedUpgrades"},
+			{Name: "YARA-X (Optional Malware Sidecar)", Binaries: []string{"yr"}, PkgMatch: []string{"yara"}, InstallCmd: "cargo install yara-x-cli", Manager: "cargo", PackageID: "yara-x-cli", URL: "https://virustotal.github.io/yara-x/"},
 		}
 	}
 
@@ -69,10 +71,17 @@ func checkMissingCommonSoftware(hf *facts.HostFacts) []engine.Finding {
 			continue
 		}
 		missing = append(missing, t.Name)
+		action := ""
+		if t.Manager != "" && t.PackageID != "" {
+			action = "install"
+		}
 		details = append(details, engine.DetailItem{
-			Label: t.Name,
-			Value: t.InstallCmd,
-			Link:  t.URL,
+			Label:     t.Name,
+			Value:     t.InstallCmd,
+			Link:      t.URL,
+			Manager:   t.Manager,
+			PackageID: t.PackageID,
+			Action:    action,
 		})
 	}
 

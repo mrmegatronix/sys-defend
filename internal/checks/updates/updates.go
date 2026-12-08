@@ -141,13 +141,32 @@ func parseWingetUpgradeDetails(out []byte) []engine.DetailItem {
 			continue
 		}
 		fields := strings.Fields(trimmed)
-		if len(fields) >= 4 && len(details) < 30 {
-			label := fields[0]
-			val := fmt.Sprintf("%s -> %s", fields[len(fields)-3], fields[len(fields)-2])
+		if len(fields) >= 4 && len(details) < 40 {
+			// winget table columns end with: <Id> <Version> <Available> [Source]
+			// Detect whether last column is a source name ("winget"/"msstore") vs Available version.
+			pkgID := fields[len(fields)-3]
+			curVer := fields[len(fields)-2]
+			availVer := fields[len(fields)-1]
+			nameEnd := len(fields) - 3
+			if len(fields) >= 5 && (strings.EqualFold(fields[len(fields)-1], "winget") || strings.EqualFold(fields[len(fields)-1], "msstore")) {
+				pkgID = fields[len(fields)-4]
+				curVer = fields[len(fields)-3]
+				availVer = fields[len(fields)-2]
+				nameEnd = len(fields) - 4
+			}
+			label := strings.Join(fields[:nameEnd], " ")
+			if label == "" {
+				label = pkgID
+			}
+			val := fmt.Sprintf("%s -> %s", curVer, availVer)
 			details = append(details, engine.DetailItem{
-				Label: label,
-				Value: val,
-				Link:  "https://winget.run/search?query=" + strings.ReplaceAll(label, " ", "+"),
+				Label:     label,
+				Value:     val,
+				Location:  pkgID,
+				Link:      "https://winget.run/search?query=" + strings.ReplaceAll(pkgID, " ", "+"),
+				Manager:   "winget",
+				PackageID: pkgID,
+				Action:    "upgrade",
 			})
 		}
 	}
@@ -196,6 +215,7 @@ func runLinuxUpdates(ctx context.Context, allowRefresh bool) []engine.Finding {
 		}
 
 		if res, err := safeexec.Run(ctx, 10*time.Second, "apt-get", "-s", "upgrade"); err == nil {
+			aptDetails := parseAptUpgradeDetails(res.Stdout)
 			count := bytes.Count(res.Stdout, []byte("\nInst "))
 			if count > 0 {
 				findings = append(findings, engine.Finding{
@@ -206,7 +226,8 @@ func runLinuxUpdates(ctx context.Context, allowRefresh bool) []engine.Finding {
 					Status:       engine.StatusWarning,
 					Severity:     engine.SeverityMedium,
 					Evidence:     fmt.Sprintf("%d pending APT package upgrade(s) detected in local cache.", count),
-					Remediation:  "Run `sudo apt-get update && sudo apt-get upgrade`.",
+					Remediation:  "Select packages below to upgrade or run `sudo apt-get update && sudo apt-get upgrade`.",
+					Details:      aptDetails,
 					Compliance:   engine.ComplianceTags{CWE: []string{"CWE-1104"}, CIS: []string{"CIS-7.3"}, NIST: []string{"SI-2"}},
 					ScorePenalty: 10,
 				})
@@ -234,6 +255,7 @@ func runLinuxUpdates(ctx context.Context, allowRefresh bool) []engine.Finding {
 		res, _ := safeexec.Run(ctx, 10*time.Second, "dnf", args...)
 		// dnf check-update specifically returns exit code 100 when updates are available (1 = error).
 		if res.ExitCode == 100 && len(bytes.TrimSpace(res.Stdout)) > 0 {
+			dnfDetails := parseDNFUpgradeDetails(res.Stdout)
 			count := countDNFUpdateLines(res.Stdout)
 			if count > 0 {
 				findings = append(findings, engine.Finding{
@@ -244,7 +266,8 @@ func runLinuxUpdates(ctx context.Context, allowRefresh bool) []engine.Finding {
 					Status:       engine.StatusWarning,
 					Severity:     engine.SeverityMedium,
 					Evidence:     fmt.Sprintf("%d pending DNF package update(s) detected.", count),
-					Remediation:  "Run `sudo dnf upgrade`.",
+					Remediation:  "Select packages below to upgrade or run `sudo dnf upgrade`.",
+					Details:      dnfDetails,
 					Compliance:   engine.ComplianceTags{CWE: []string{"CWE-1104"}, CIS: []string{"CIS-7.3"}, NIST: []string{"SI-2"}},
 					ScorePenalty: 10,
 				})
@@ -278,4 +301,57 @@ func countDNFUpdateLines(out []byte) int {
 		}
 	}
 	return count
+}
+
+func parseAptUpgradeDetails(out []byte) []engine.DetailItem {
+	var details []engine.DetailItem
+	for _, line := range strings.Split(string(out), "\n") {
+		if !strings.HasPrefix(line, "Inst ") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		pkg := fields[1]
+		verSummary := strings.TrimSpace(strings.TrimPrefix(line, "Inst "+pkg))
+		if len(verSummary) > 80 {
+			verSummary = verSummary[:80] + "..."
+		}
+		details = append(details, engine.DetailItem{
+			Label:     pkg,
+			Value:     verSummary,
+			Manager:   "apt",
+			PackageID: pkg,
+			Action:    "upgrade",
+		})
+		if len(details) >= 50 {
+			break
+		}
+	}
+	return details
+}
+
+func parseDNFUpgradeDetails(out []byte) []engine.DetailItem {
+	var details []engine.DetailItem
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 3 && strings.Contains(fields[0], ".") {
+			pkg := fields[0]
+			if dot := strings.LastIndexByte(pkg, '.'); dot > 0 {
+				pkg = pkg[:dot]
+			}
+			details = append(details, engine.DetailItem{
+				Label:     pkg,
+				Value:     fields[1] + " (" + fields[2] + ")",
+				Manager:   "dnf",
+				PackageID: pkg,
+				Action:    "upgrade",
+			})
+			if len(details) >= 50 {
+				break
+			}
+		}
+	}
+	return details
 }

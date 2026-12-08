@@ -31,9 +31,11 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/checks/pqc"
 	proccheck "github.com/mrmegatronix/sys-defend/internal/checks/processes"
 	"github.com/mrmegatronix/sys-defend/internal/checks/procsec"
+	"github.com/mrmegatronix/sys-defend/internal/checks/siem"
 	"github.com/mrmegatronix/sys-defend/internal/checks/software"
 	storagecheck "github.com/mrmegatronix/sys-defend/internal/checks/storage"
 	"github.com/mrmegatronix/sys-defend/internal/checks/updates"
+	"github.com/mrmegatronix/sys-defend/internal/checks/workspacesec"
 	"github.com/mrmegatronix/sys-defend/internal/engine"
 	"github.com/mrmegatronix/sys-defend/internal/facts"
 	"github.com/mrmegatronix/sys-defend/internal/intel"
@@ -61,6 +63,8 @@ func allChecks() []engine.Check {
 		procsec.New(),
 		aiagent.New(),
 		cryptoscope.New(),
+		siem.New(),
+		workspacesec.New(),
 	}
 }
 
@@ -208,6 +212,7 @@ func runScan(args []string) int {
 	nmapTarget := fs.String("nmap-target", "", "Target host/CIDR for Nmap scan (implies --nmap)")
 	geoipPath := fs.String("geoip", "", "Path to offline GeoIP CSV/JSON database")
 	cryptoPath := fs.String("cryptoscope-path", "", "Directory to scan with CryptoScope")
+	workspacePath := fs.String("workspace-path", "", "Directory to scan with Workspace Security audit (nikkos-d-check)")
 	vtEnable := fs.Bool("vt-enable", false, "Enable opt-in VirusTotal v3 hash/IP lookups")
 	vtAPIKey := fs.String("vt-api-key", os.Getenv("VT_API_KEY"), "VirusTotal API key (defaults to VT_API_KEY env)")
 	pinCode := fs.String("pin", os.Getenv("SYS_DEFEND_PIN"), "6-digit PIN to lock HTML report (never committed; defaults to SYS_DEFEND_PIN env)")
@@ -292,6 +297,7 @@ func runScan(args []string) int {
 			NmapTarget:           *nmapTarget,
 			GeoIPPath:            *geoipPath,
 			CryptoScopePath:      *cryptoPath,
+			WorkspacePath:        *workspacePath,
 			VTEnabled:            *vtEnable,
 			VTAPIKey:             *vtAPIKey,
 			LedgerDir:            *ledgerDir,
