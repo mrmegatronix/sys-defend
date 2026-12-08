@@ -88,7 +88,7 @@ func AuditProcesses(ctx context.Context, hf *facts.HostFacts, vtClient *virustot
 
 		// 2. Process name masquerading: kernel-thread bracket spoofing ("[kworker...]") with a real userspace ExePath, or hidden dot-prefixed binary
 		if (strings.HasPrefix(p.Name, "[") && strings.HasSuffix(p.Name, "]") && p.ExePath != "") ||
-			(strings.HasPrefix(p.Name, ".") && len(p.Name) > 1) {
+			(strings.HasPrefix(p.Name, ".") && len(p.Name) > 1 && !isKnownLegitDotBinary(exeLow, cmd)) {
 			masqueradeHits = append(masqueradeHits, fmt.Sprintf("%s (pid %d, exe=%s)", p.Name, p.PID, p.ExePath))
 		}
 
@@ -230,6 +230,20 @@ func isStagingExePath(exeLow string) bool {
 		strings.HasPrefix(exeLow, "/dev/shm/") ||
 		strings.Contains(exeLow, `\appdata\local\temp\`) ||
 		strings.Contains(exeLow, `\users\public\`)
+}
+
+// isKnownLegitDotBinary excludes known legitimate dot-prefixed wrappers such as
+// Bitwarden's Flatpak/Chrome NativeMessagingHosts proxy (.bitwarden_desktop_proxy)
+// and NixOS/Flatpak .*-wrapped binaries.
+func isKnownLegitDotBinary(exeLow, cmd string) bool {
+	if strings.Contains(exeLow, "/nativemessaginghosts/.bitwarden_desktop_proxy") &&
+		(cmd == "" || strings.Contains(strings.ToLower(cmd), "chrome-extension://") || strings.Contains(strings.ToLower(cmd), "moz-extension://")) {
+		return true
+	}
+	if strings.HasSuffix(exeLow, "-wrapped") && (strings.HasPrefix(exeLow, "/nix/store/") || strings.HasPrefix(exeLow, "/app/")) {
+		return true
+	}
+	return false
 }
 
 func checkProcSuspiciousPreload(pid int) string {

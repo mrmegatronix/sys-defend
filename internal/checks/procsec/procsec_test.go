@@ -32,3 +32,22 @@ func TestAuditProcessesDetectsAnomaliesAndRedactsSecrets(t *testing.T) {
 		}
 	}
 }
+
+func TestBitwardenNativeMessagingProxyNotFlaggedAsMasquerade(t *testing.T) {
+	hf := &facts.HostFacts{
+		Processes: []facts.ProcessInfo{
+			{
+				PID:     34433,
+				Name:    ".bitwarden_desk",
+				ExePath: "/home/zeus/.config/google-chrome/NativeMessagingHosts/.bitwarden_desktop_proxy",
+				Cmdline: "/home/zeus/.config/google-chrome/NativeMessagingHosts/.bitwarden_desktop_proxy chrome-extension://nngceckbapebfimnlniiiahkandclblb/",
+			},
+		},
+	}
+	findings := AuditProcesses(context.Background(), hf, nil)
+	for _, f := range findings {
+		if f.ID == "PROC-MASQUERADE" {
+			t.Fatalf("Bitwarden NativeMessagingHosts proxy must not trigger PROC-MASQUERADE: %+v", f)
+		}
+	}
+}
