@@ -1,0 +1,16 @@
+{
+  "name": "sys-defend Security & Posture Suite",
+  "short_name": "sys-defend",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0d1320",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

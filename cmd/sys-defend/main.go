@@ -18,6 +18,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/mrmegatronix/sys-defend/internal/app"
 	"github.com/mrmegatronix/sys-defend/internal/checks/aiagent"
 	"github.com/mrmegatronix/sys-defend/internal/checks/cryptoscope"
 	"github.com/mrmegatronix/sys-defend/internal/checks/cve"
@@ -73,8 +74,9 @@ func validCategorySet() map[string]bool {
 
 func main() {
 	if len(os.Args) < 2 {
-		printUsage(os.Stderr)
-		os.Exit(1)
+		// Double-clicking binary or running with no args launches Desktop App mode directly.
+		runApp(nil)
+		return
 	}
 
 	switch os.Args[1] {
@@ -83,6 +85,8 @@ func main() {
 		os.Exit(0)
 	case "scan":
 		os.Exit(runScan(os.Args[2:]))
+	case "app":
+		runApp(os.Args[2:])
 	case "serve":
 		runServe(os.Args[2:])
 	case "verify":
@@ -131,6 +135,8 @@ func main() {
 func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "sys-defend — Cross-Platform System Security & AI Skill Scanner")
 	fmt.Fprintln(w, "\nCommands:")
+	fmt.Fprintln(w, "  app [--addr host:port] [--data-dir d] Launch Desktop App window (default when run with no args)")
+	fmt.Fprintln(w, "  serve [--addr host:port]              Start live dashboard HTTP server (headless)")
 	fmt.Fprintln(w, "  scan [flags]                          Run host security & AI skill posture audit")
 	fmt.Fprintln(w, "  serve [--addr 127.0.0.1:8765] [--data-dir path] [--intel bundle.json] [--ledger-dir path]")
 	fmt.Fprintln(w, "                                        Start live interactive Security & Compliance Dashboard")
@@ -689,6 +695,31 @@ func runServe(args []string) {
 	}
 	if err := srv.Start(); err != nil {
 		fmt.Fprintf(os.Stderr, "server error: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+func runApp(args []string) {
+	fs := flag.NewFlagSet("app", flag.ExitOnError)
+	addr := fs.String("addr", "127.0.0.1:8765", "Bind address for embedded dashboard server")
+	dataDir := fs.String("data-dir", "", "Directory to store scan history & app profile (default ~/.sys-defend)")
+	intelPath := fs.String("intel", "", "Path to signed offline threat-intel JSON bundle")
+	ledgerDir := fs.String("ledger-dir", "", "Directory for Ed25519+Merkle audit chain")
+	noBrowser := fs.Bool("no-browser", false, "Start app server without opening a window")
+	_ = fs.Parse(args)
+
+	err := app.Run(app.Options{
+		Addr:      *addr,
+		DataDir:   *dataDir,
+		IntelPath: *intelPath,
+		LedgerDir: *ledgerDir,
+		NoBrowser: *noBrowser,
+		ServerCfg: server.Config{
+			Checks: allChecks(),
+		},
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "app error: %v\n", err)
 		os.Exit(1)
 	}
 }

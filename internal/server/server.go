@@ -26,6 +26,12 @@ import (
 //go:embed dashboard.html
 var dashboardHTML []byte
 
+//go:embed icon.svg
+var iconSVG []byte
+
+//go:embed manifest.json
+var manifestJSON []byte
+
 type Config struct {
 	Addr       string
 	DataDir    string
@@ -173,9 +179,20 @@ func (s *Server) getScan(id string) (*StoredScan, error) {
 	return &rec, nil
 }
 
-func (s *Server) Start() error {
+func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handleIndex)
+	mux.HandleFunc("/icon.svg", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		_, _ = w.Write(iconSVG)
+	})
+	mux.HandleFunc("/manifest.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/manifest+json")
+		_, _ = w.Write(manifestJSON)
+	})
+	mux.HandleFunc("/api/health", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": engine.ToolVersion})
+	})
 	mux.HandleFunc("/api/scans", s.handleListScans)
 	mux.HandleFunc("/api/scans/", s.handleGetScan)
 	mux.HandleFunc("/api/progress", s.handleProgress)
@@ -187,9 +204,12 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/storage/analyze", s.handleStorageAnalyze)
 	mux.HandleFunc("/api/storage/clean", s.handleStorageClean)
 	mux.HandleFunc("/api/processes", s.handleProcesses)
+	return mux
+}
 
+func (s *Server) Start() error {
 	fmt.Printf("sys-defend Dashboard listening on http://%s\n", s.cfg.Addr)
-	return http.ListenAndServe(s.cfg.Addr, mux)
+	return http.ListenAndServe(s.cfg.Addr, s.Handler())
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {

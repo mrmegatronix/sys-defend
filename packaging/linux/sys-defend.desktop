@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=sys-defend
+GenericName=Host Security & Compliance Suite
+Comment=Cross-platform host security, PQC, CVE/KEV, VPN, CryptoScope, Process Security & AI skill auditor
+Exec=/usr/local/bin/sys-defend app
+Icon=sys-defend
+Terminal=false
+Categories=System;Security;Monitor;
+StartupNotify=true
+StartupWMClass=sys-defend
+Keywords=security;audit;lynis;firewall;pqc;cve;malware;tailscale;nmap;

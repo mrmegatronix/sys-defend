@@ -22,6 +22,8 @@ build-all:
 	CGO_ENABLED=0 GOOS=linux   GOARCH=arm64 go build -ldflags="$(LDFLAGS)" -o dist/$(APP)-linux-arm64 $(PKG)
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="$(LDFLAGS)" -o dist/$(APP)-windows-amd64.exe $(PKG)
 	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -ldflags="$(LDFLAGS)" -o dist/$(APP)-windows-arm64.exe $(PKG)
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-H=windowsgui $(LDFLAGS)" -o dist/$(APP)-app-windows-amd64.exe $(PKG)
+	CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go build -ldflags="-H=windowsgui $(LDFLAGS)" -o dist/$(APP)-app-windows-arm64.exe $(PKG)
 
 test:
 	go test -race -cover ./...
