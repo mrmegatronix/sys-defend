@@ -157,10 +157,11 @@ type ScanOptions struct {
 }
 
 type ScanContext struct {
-	Options   ScanOptions
-	Privilege PrivilegeLevel
-	Facts     any // *facts.HostFacts (kept untyped here to avoid circular imports)
-	Intel     any // *intel.Store
+	Options    ScanOptions
+	Privilege  PrivilegeLevel
+	Facts      any // *facts.HostFacts (kept untyped here to avoid circular imports)
+	Intel      any // *intel.Store
+	OnProgress func(done, total int, category, name string)
 }
 
 type Check interface {

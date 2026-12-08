@@ -19,6 +19,7 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/checks/malware"
 	"github.com/mrmegatronix/sys-defend/internal/checks/network"
 	"github.com/mrmegatronix/sys-defend/internal/checks/pqc"
+	proccheck "github.com/mrmegatronix/sys-defend/internal/checks/processes"
 	"github.com/mrmegatronix/sys-defend/internal/checks/software"
 	storagecheck "github.com/mrmegatronix/sys-defend/internal/checks/storage"
 	"github.com/mrmegatronix/sys-defend/internal/checks/updates"
@@ -41,6 +42,7 @@ func allChecks() []engine.Check {
 		network.New(),
 		exploits.New(),
 		malware.New(),
+		proccheck.New(),
 		aiagent.New(),
 	}
 }

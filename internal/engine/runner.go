@@ -86,10 +86,12 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		wg              sync.WaitGroup
 		findings        []Finding
 		executedCount   int
+		completedCount  int
 		skippedPriv     int
 		categoryPenalty = map[string]int{}
 		categoryPresent = map[string]bool{}
 	)
+	totalApplicable := len(applicable)
 
 	for _, chk := range applicable {
 		categoryPresent[chk.Category()] = true
@@ -127,7 +129,6 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 			now := time.Now().UTC()
 
 			mu.Lock()
-			defer mu.Unlock()
 			for _, f := range res {
 				if f.Timestamp.IsZero() {
 					f.Timestamp = now
@@ -146,6 +147,12 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 				if f.ScorePenalty > 0 {
 					categoryPenalty[f.Category] += f.ScorePenalty
 				}
+			}
+			completedCount++
+			doneNow := completedCount + skippedPriv
+			mu.Unlock()
+			if sc.OnProgress != nil {
+				sc.OnProgress(doneNow, totalApplicable, c.Category(), c.Name())
 			}
 		}(chk)
 	}

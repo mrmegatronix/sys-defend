@@ -59,6 +59,14 @@
 
   .toast { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; border: 1px solid var(--indigo); background: rgba(99, 102, 241, 0.14); color: #e0e7ff; }
   .toast.err { border-color: var(--crimson); background: rgba(239, 68, 68, 0.15); color: #fecaca; }
+  .prog-panel { display: none; background: var(--panel); border: 1px solid rgba(99, 102, 241, 0.5); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+  .prog-panel.active { display: block; }
+  .prog-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 12px; }
+  .prog-title { font-weight: 700; color: #e0e7ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog-meta { color: var(--cyan); font-weight: 700; white-space: nowrap; }
+  .prog-track { height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #38bdf8, #10b981); transition: width 0.25s ease; }
+  .prog-sub { margin-top: 6px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; }
 
   /* KPI Grid (Responsive to prevent clipping at narrower widths) */
   .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
@@ -194,6 +202,7 @@
         <div id="topMeta" class="topbar-meta">Loading latest scan...</div>
       </div>
       <div class="topbar-right">
+        <button class="btn" onclick="openProcessModal()">&#x26A1; Processes</button>
         <button class="btn" onclick="openStorageModal()">&#x1F4BE; Storage &amp; Cleaner</button>
         <button class="btn" onclick="openModal('devices')">Connected Devices</button>
         <button class="btn" onclick="openModal('ssh')">SSH Scan</button>
@@ -209,6 +218,17 @@
     </header>
 
     <div id="toast" class="toast"></div>
+    <div id="scanProgress" class="prog-panel">
+      <div class="prog-top">
+        <span id="progTitle" class="prog-title">Scanning...</span>
+        <span id="progPct" class="prog-meta mono">0%</span>
+      </div>
+      <div class="prog-track"><div id="progFill" class="prog-fill"></div></div>
+      <div class="prog-sub">
+        <span id="progPhase">Initializing...</span>
+        <span id="progCount" class="mono">0 / 0 modules &bull; 0.0s</span>
+      </div>
+    </div>
 
     <section class="kpi-grid">
       <div class="card">
@@ -322,6 +342,41 @@
         <button class="btn" onclick="loadDevices()">&#x21bb; Refresh</button>
       </div>
       <div id="deviceList" class="dev-list"><div class="dev-sub">Click Refresh to discover devices...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Live Process Scanner Modal -->
+<div id="procModal" class="modal-bg" onclick="if(event.target===this) closeProcessModal()">
+  <div class="modal" style="max-width:880px">
+    <div class="modal-head">
+      <h3>Live Process Scanner &amp; Anomaly Inspector</h3>
+      <button class="btn" onclick="closeProcessModal()">Close</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <div style="display:flex;gap:6px;align-items:center">
+        <button id="procFilterAll" class="chip active" onclick="setProcFilter('all')">All</button>
+        <button id="procFilterFlag" class="chip" onclick="setProcFilter('flagged')">Flagged Only</button>
+        <span id="procStats" class="kpi-sub" style="margin:0 0 0 8px"></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="procSearch" class="search" style="width:220px" type="search" placeholder="Filter PID, name, path..." oninput="renderProcTable()">
+        <button class="btn" onclick="loadProcesses()">&#x21bb; Rescan</button>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:420px;overflow-y:auto">
+      <table style="min-width:740px">
+        <thead>
+          <tr>
+            <th style="width:82px">Risk</th>
+            <th style="width:74px">PID</th>
+            <th style="width:74px">PPID</th>
+            <th style="width:170px">Process Name</th>
+            <th>Executable Path &amp; Flags</th>
+          </tr>
+        </thead>
+        <tbody id="procBody"></tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -612,6 +667,58 @@ function openAIModal(key) {
   document.getElementById('aiModalPrompt').textContent = currentAIPrompt;
   document.getElementById('aiModal').classList.add('open');
 }
+let procData = null;
+let procFilter = 'all';
+async function openProcessModal() {
+  document.getElementById('procModal').classList.add('open');
+  await loadProcesses();
+}
+function closeProcessModal() { document.getElementById('procModal').classList.remove('open'); }
+function setProcFilter(f) {
+  procFilter = f;
+  document.getElementById('procFilterAll').classList.toggle('active', f === 'all');
+  document.getElementById('procFilterFlag').classList.toggle('active', f === 'flagged');
+  renderProcTable();
+}
+async function loadProcesses() {
+  document.getElementById('procBody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Scanning live OS processes...</td></tr>';
+  try {
+    const r = await fetch('/api/processes');
+    procData = await r.json();
+    document.getElementById('procStats').textContent = `${procData.total || 0} live processes • ${procData.flagged || 0} flagged`;
+    renderProcTable();
+  } catch (e) {
+    document.getElementById('procBody').innerHTML = `<tr><td colspan="5" style="color:var(--crimson);padding:16px">Error: ${esc(e.message)}</td></tr>`;
+  }
+}
+function renderProcTable() {
+  if (!procData) return;
+  const q = (document.getElementById('procSearch').value || '').toLowerCase().trim();
+  const list = (procData.processes || []).filter(p => {
+    if (procFilter === 'flagged' && (!p.flags || p.flags.length === 0)) return false;
+    if (q && !(`${p.pid} ${p.ppid} ${p.name} ${p.exe_path || ''}`).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const rank = r => r === 'CRITICAL' ? 0 : r === 'MEDIUM' ? 1 : r === 'LOW' ? 2 : 3;
+  list.sort((a, b) => rank(a.risk) - rank(b.risk) || a.pid - b.pid);
+  const tb = document.getElementById('procBody');
+  if (list.length === 0) {
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No matching processes.</td></tr>';
+    return;
+  }
+  tb.innerHTML = list.slice(0, 250).map(p => {
+    const cls = p.risk === 'CRITICAL' ? 'st-critical' : p.risk === 'MEDIUM' ? 'st-warning' : p.risk === 'LOW' ? 'st-suggestion' : 'st-ok';
+    const flags = (p.flags || []).map(fl => `<span class="comp-pill" style="margin-left:4px">${esc(fl)}</span>`).join('');
+    return `<tr>
+      <td><span class="badge ${cls}">${esc(p.risk)}</span></td>
+      <td class="mono">${p.pid}</td>
+      <td class="mono" style="color:var(--muted)">${p.ppid}</td>
+      <td><strong>${esc(p.name)}</strong></td>
+      <td class="mono" style="font-size:11px;color:#cbd5e1;word-break:break-all">${esc(p.exe_path || '(system / restricted)')}${flags}</td>
+    </tr>`;
+  }).join('');
+}
+
 function closeAIModal() { document.getElementById('aiModal').classList.remove('open'); }
 async function openStorageModal() {
   document.getElementById('storageModal').classList.add('open');
@@ -710,20 +817,57 @@ async function quickCopyAI(key) {
   await copyCurrentAIPrompt();
 }
 
+let progTimer = null;
+function startProgressPoll(initialTitle) {
+  const panel = document.getElementById('scanProgress');
+  panel.classList.add('active');
+  document.getElementById('progTitle').textContent = initialTitle || 'Scanning...';
+  document.getElementById('progPct').textContent = '5%';
+  document.getElementById('progFill').style.width = '5%';
+  document.getElementById('progPhase').textContent = 'Starting scan engine...';
+  document.getElementById('progCount').textContent = '0 / 10 modules • 0.0s';
+  if (progTimer) clearInterval(progTimer);
+  progTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/api/progress');
+      if (!r.ok) return;
+      const p = await r.json();
+      if (!p.active) return;
+      const pct = Math.max(5, Math.min(99, p.percent || 5));
+      document.getElementById('progTitle').textContent = `[${(p.mode||'scan').toUpperCase()}] ${p.target || ''}`;
+      document.getElementById('progPct').textContent = `${pct}%`;
+      document.getElementById('progFill').style.width = `${pct}%`;
+      document.getElementById('progPhase').textContent = p.phase || 'Scanning...';
+      document.getElementById('progCount').textContent = `${p.completed}/${p.total} modules • ${(p.elapsed_ms/1000).toFixed(1)}s`;
+    } catch {}
+  }, 250);
+}
+function stopProgressPoll(finalMsg) {
+  if (progTimer) { clearInterval(progTimer); progTimer = null; }
+  document.getElementById('progPct').textContent = '100%';
+  document.getElementById('progFill').style.width = '100%';
+  if (finalMsg) document.getElementById('progPhase').textContent = finalMsg;
+  setTimeout(() => {
+    document.getElementById('scanProgress').classList.remove('active');
+  }, 1200);
+}
+
 async function rescanLocal() {
   const btn = document.getElementById('btnRescan');
   btn.disabled = true;
-  showToast('Running full local host security & AI skill scan...');
+  startProgressPoll('[LOCAL] Full Host Security, Firmware, Storage & AI Skill Audit');
   try {
     const r = await fetch('/api/scan/local', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Scan failed');
     currentScan = d;
     activeCat = 'all'; activeStatus = 'all';
+    stopProgressPoll(`Completed in ${(d.duration_ms/1000).toFixed(2)}s — Hardening Index ${d.hardening_index}/100`);
     renderDashboard();
     await refreshHistory();
     showToast(`Local rescan complete: Hardening Index ${d.hardening_index}/100 (${d.duration_ms} ms)`);
   } catch (e) {
+    stopProgressPoll('Scan error');
     showToast(e.message, true);
   } finally {
     btn.disabled = false;
@@ -749,17 +893,18 @@ async function runIPScan() {
   if (!target) return showToast('Enter a target IP or hostname', true);
   const btn = document.getElementById('btnRunIP');
   btn.disabled = true;
-  showToast(`Scanning ${target} (ports + TLS/PQC)...`);
+  closeModal();
+  startProgressPoll(`[IP] Scanning ${target} (TCP Ports + TLS/PQC)`);
   try {
     const r = await fetch('/api/scan/ip', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({target, ports}) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'IP scan failed');
     currentScan = d;
-    closeModal();
+    stopProgressPoll(`IP scan finished for ${target}`);
     renderDashboard();
     await refreshHistory();
     showToast(`IP scan complete for ${target} (${d.duration_ms} ms)`);
-  } catch (e) { showToast(e.message, true); }
+  } catch (e) { stopProgressPoll('Scan error'); showToast(e.message, true); }
   finally { btn.disabled = false; }
 }
 
@@ -771,17 +916,18 @@ async function runSSHScan() {
   if (!host) return showToast('Enter an SSH host', true);
   const btn = document.getElementById('btnRunSSH');
   btn.disabled = true;
-  showToast(`Running agentless SSH audit on ${user ? user+'@' : ''}${host}...`);
+  closeModal();
+  startProgressPoll(`[SSH] Auditing ${user ? user+'@' : ''}${host}`);
   try {
     const r = await fetch('/api/scan/ssh', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({host, port, user, identity_file}) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'SSH scan failed');
     currentScan = d;
-    closeModal();
+    stopProgressPoll(`SSH audit finished for ${host}`);
     renderDashboard();
     await refreshHistory();
     showToast(`SSH audit complete for ${host}`);
-  } catch (e) { showToast(e.message, true); }
+  } catch (e) { stopProgressPoll('SSH error'); showToast(e.message, true); }
   finally { btn.disabled = false; }
 }
 
@@ -818,17 +964,18 @@ function prefillSSH(addr) {
 }
 
 async function scanConnectedDevice(kind, address) {
-  showToast(`Scanning connected ${kind.toUpperCase()} device ${address}...`);
+  closeModal();
+  startProgressPoll(`[${kind.toUpperCase()}] Scanning connected device ${address}`);
   try {
     const r = await fetch('/api/scan/device', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({kind, address}) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Device scan failed');
     currentScan = d;
-    closeModal();
+    stopProgressPoll(`Connected device scan complete: ${address}`);
     renderDashboard();
     await refreshHistory();
     showToast(`Connected device scan complete: ${address}`);
-  } catch (e) { showToast(e.message, true); }
+  } catch (e) { stopProgressPoll('Device scan error'); showToast(e.message, true); }
 }
 
 init();

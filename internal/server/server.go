@@ -18,6 +18,7 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/facts"
 	"github.com/mrmegatronix/sys-defend/internal/intel"
 	"github.com/mrmegatronix/sys-defend/internal/ledger"
+	"github.com/mrmegatronix/sys-defend/internal/processes"
 	"github.com/mrmegatronix/sys-defend/internal/remote"
 	"github.com/mrmegatronix/sys-defend/internal/storage"
 )
@@ -45,10 +46,25 @@ type StoredScan struct {
 	Report         *engine.ScanReport `json:"report,omitempty"`
 }
 
+type ScanProgress struct {
+	Active        bool   `json:"active"`
+	Mode          string `json:"mode"`
+	Target        string `json:"target"`
+	Phase         string `json:"phase"`
+	CurrentModule string `json:"current_module"`
+	Completed     int    `json:"completed"`
+	Total         int    `json:"total"`
+	Percent       int    `json:"percent"`
+	ElapsedMs     int64  `json:"elapsed_ms"`
+}
+
 type Server struct {
-	cfg      Config
-	scansDir string
-	mu       sync.RWMutex
+	cfg       Config
+	scansDir  string
+	mu        sync.RWMutex
+	progMu    sync.RWMutex
+	progress  ScanProgress
+	progStart time.Time
 }
 
 func New(cfg Config) (*Server, error) {
@@ -162,6 +178,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/scans", s.handleListScans)
 	mux.HandleFunc("/api/scans/", s.handleGetScan)
+	mux.HandleFunc("/api/progress", s.handleProgress)
 	mux.HandleFunc("/api/scan/local", s.handleScanLocal)
 	mux.HandleFunc("/api/scan/ip", s.handleScanIP)
 	mux.HandleFunc("/api/scan/ssh", s.handleScanSSH)
@@ -169,6 +186,7 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/scan/device", s.handleScanDevice)
 	mux.HandleFunc("/api/storage/analyze", s.handleStorageAnalyze)
 	mux.HandleFunc("/api/storage/clean", s.handleStorageClean)
+	mux.HandleFunc("/api/processes", s.handleProcesses)
 
 	fmt.Printf("sys-defend Dashboard listening on http://%s\n", s.cfg.Addr)
 	return http.ListenAndServe(s.cfg.Addr, mux)
@@ -206,6 +224,39 @@ func (s *Server) handleGetScan(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rec)
 }
 
+func (s *Server) setProgress(active bool, mode, target, phase, mod string, done, total, pct int) {
+	s.progMu.Lock()
+	defer s.progMu.Unlock()
+	if active && !s.progress.Active {
+		s.progStart = time.Now()
+	}
+	var elapsed int64
+	if !s.progStart.IsZero() {
+		elapsed = time.Since(s.progStart).Milliseconds()
+	}
+	s.progress = ScanProgress{
+		Active:        active,
+		Mode:          mode,
+		Target:        target,
+		Phase:         phase,
+		CurrentModule: mod,
+		Completed:     done,
+		Total:         total,
+		Percent:       pct,
+		ElapsedMs:     elapsed,
+	}
+}
+
+func (s *Server) handleProgress(w http.ResponseWriter, _ *http.Request) {
+	s.progMu.RLock()
+	p := s.progress
+	if p.Active && !s.progStart.IsZero() {
+		p.ElapsedMs = time.Since(s.progStart).Milliseconds()
+	}
+	s.progMu.RUnlock()
+	writeJSON(w, http.StatusOK, p)
+}
+
 func (s *Server) handleScanLocal(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "POST required")
@@ -219,8 +270,14 @@ func (s *Server) handleScanLocal(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 
+	total := len(s.cfg.Checks)
+	s.setProgress(true, "local", "Local Host", "Collecting HostFacts (packages, sockets, firewall)...", "facts", 0, total, 8)
+	defer s.setProgress(false, "local", "Local Host", "Complete", "", total, total, 100)
+
 	hf := facts.Collect(ctx)
+	s.setProgress(true, "local", hf.Host.Hostname, "Loading offline threat-intel bundle...", "intel", 0, total, 15)
 	store := intel.Load(s.cfg.IntelPath)
+
 	sc := &engine.ScanContext{
 		Options: engine.ScanOptions{
 			ActiveProbe:     req.ActiveProbe,
@@ -230,9 +287,17 @@ func (s *Server) handleScanLocal(w http.ResponseWriter, r *http.Request) {
 		Privilege: hf.Privilege,
 		Facts:     hf,
 		Intel:     store,
+		OnProgress: func(done, tot int, cat, name string) {
+			pct := 15
+			if tot > 0 {
+				pct = 15 + int((float64(done)/float64(tot))*80.0)
+			}
+			s.setProgress(true, "local", hf.Host.Hostname, fmt.Sprintf("Completed %s (%s)", strings.ToUpper(cat), name), cat, done, tot, pct)
+		},
 	}
 	runner := engine.NewRunner(s.cfg.Checks...)
 	rep := runner.Execute(ctx, hf.Host, sc, store.Meta)
+	s.setProgress(true, "local", hf.Host.Hostname, "Signing Ed25519 + Merkle audit ledger...", "ledger", total, total, 97)
 	if ref, err := ledger.Append(s.cfg.LedgerDir, rep); err == nil {
 		rep.Ledger = ref
 	}
@@ -271,6 +336,9 @@ func (s *Server) handleScanIP(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
+	s.setProgress(true, "ip", req.Target, "Probing TCP ports, banners & TLS/PQC handshakes...", "network", 0, 3, 35)
+	defer s.setProgress(false, "ip", req.Target, "Complete", "", 3, 3, 100)
+
 	rep := remote.ScanIP(ctx, req.Target, customPorts)
 	rec, err := s.saveScan("ip", req.Target, rep)
 	if err != nil {
@@ -293,6 +361,9 @@ func (s *Server) handleScanSSH(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
+
+	s.setProgress(true, "ssh", opts.Host, "Running agentless SSH security & PQC audit...", "ssh", 0, 6, 40)
+	defer s.setProgress(false, "ssh", opts.Host, "Complete", "", 6, 6, 100)
 
 	rep, err := remote.ScanSSH(ctx, opts)
 	if err != nil {
@@ -355,6 +426,10 @@ func (s *Server) handleScanDevice(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleStorageAnalyze(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, storage.Analyze())
+}
+
+func (s *Server) handleProcesses(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, processes.Scan())
 }
 
 func (s *Server) handleStorageClean(w http.ResponseWriter, r *http.Request) {
