@@ -148,6 +148,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityCritical,
 			Evidence:     fmt.Sprintf("Invisible/bidi Unicode characters found in %d file(s): %s", len(hiddenUnicodeHit), summarizeList(hiddenUnicodeHit, 4)),
 			Remediation:  "Inspect and strip zero-width, bidi-override, and Unicode Tag characters from AI skill files (possible invisible prompt injection).",
+			Details:      pathsToDetails("Skill File", hiddenUnicodeHit),
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-116", "CWE-74"}, OWASP: []string{"LLM01:PromptInjection"}, NIST: []string{"SI-10"}},
 			ScorePenalty: 12,
 		})
@@ -163,6 +164,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityHigh,
 			Evidence:     fmt.Sprintf("Prompt override/exfiltration directives matched in %d file(s): %s", len(injectionHits), summarizeList(injectionHits, 4)),
 			Remediation:  "Review matched SKILL.md files to verify whether instructions are benign documentation or malicious prompt injection.",
+			Details:      pathsToDetails("Skill File", injectionHits),
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-74"}, OWASP: []string{"LLM01:PromptInjection", "LLM03:SupplyChain"}, NIST: []string{"SI-10"}},
 			ScorePenalty: 8,
 		})
@@ -178,6 +180,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityHigh,
 			Evidence:     fmt.Sprintf("Risky shell/exec pattern found in %d skill file(s): %s", len(dangerousExecHit), summarizeList(dangerousExecHit, 4)),
 			Remediation:  "Replace `curl|sh`, `iex`, or encoded PowerShell execution in skills with pinned, audited commands.",
+			Details:      pathsToDetails("Skill File", dangerousExecHit),
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-78", "CWE-94"}, OWASP: []string{"LLM06:ExcessiveAgency", "LLM03:SupplyChain"}, NIST: []string{"CM-7"}},
 			ScorePenalty: 8,
 		})
@@ -193,12 +196,17 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityHigh,
 			Evidence:     fmt.Sprintf("Credential token pattern detected in %d file(s): %s", len(secretHits), summarizeList(secretHits, 4)),
 			Remediation:  "Rotate exposed keys and move credentials to OS keyring or environment-injected secret managers.",
+			Details:      pathsToDetails("Config File", secretHits),
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-798"}, OWASP: []string{"LLM02:SensitiveInfoDisclosure"}, CIS: []string{"CIS-3.11"}, NIST: []string{"IA-5"}},
 			ScorePenalty: 10,
 		})
 	}
 
 	if len(unpinnedMCP) > 0 {
+		var mcpDetails []engine.DetailItem
+		for _, m := range unpinnedMCP {
+			mcpDetails = append(mcpDetails, engine.DetailItem{Label: "MCP Server", Value: m})
+		}
 		findings = append(findings, engine.Finding{
 			ID:           "AI-MCP-UNPINNED",
 			CheckID:      "AI-001",
@@ -208,12 +216,17 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityMedium,
 			Evidence:     fmt.Sprintf("MCP server(s) use unpinned npx/uvx execution: %s", summarizeList(unpinnedMCP, 5)),
 			Remediation:  "Pin exact package versions (e.g., `pkg@1.2.3`) in MCP server definitions to mitigate supply-chain hijacking.",
+			Details:      mcpDetails,
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-829"}, OWASP: []string{"LLM03:SupplyChain"}, NIST: []string{"SR-3"}},
 			ScorePenalty: 3,
 		})
 	}
 
 	if len(plaintextMCPURL) > 0 {
+		var urlDetails []engine.DetailItem
+		for _, u := range plaintextMCPURL {
+			urlDetails = append(urlDetails, engine.DetailItem{Label: "MCP Endpoint", Value: u})
+		}
 		findings = append(findings, engine.Finding{
 			ID:           "AI-MCP-HTTP",
 			CheckID:      "AI-001",
@@ -223,6 +236,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:     engine.SeverityMedium,
 			Evidence:     fmt.Sprintf("Non-localhost plaintext HTTP MCP URL(s): %s", summarizeList(plaintextMCPURL, 4)),
 			Remediation:  "Use HTTPS/TLS for all remote MCP server endpoints.",
+			Details:      urlDetails,
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-319"}, OWASP: []string{"A02:CryptographicFailures"}, NIST: []string{"SC-8"}},
 			ScorePenalty: 5,
 		})
@@ -238,6 +252,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 			Severity:    engine.SeverityLow,
 			Evidence:    fmt.Sprintf("%d SKILL.md file(s) missing `name`/`description` YAML frontmatter: %s", len(missingFront), summarizeList(missingFront, 3)),
 			Remediation: "Add valid YAML frontmatter with `name` and `description` to all SKILL.md files.",
+			Details:     pathsToDetails("Skill File", missingFront),
 			Compliance:  engine.ComplianceTags{OWASP: []string{"LLM03:SupplyChain"}},
 		})
 	}
@@ -333,4 +348,18 @@ func summarizeList(items []string, limit int) string {
 		return strings.Join(items, ", ")
 	}
 	return fmt.Sprintf("%s (+%d more)", strings.Join(items[:limit], ", "), len(items)-limit)
+}
+
+func pathsToDetails(label string, paths []string) []engine.DetailItem {
+	out := make([]engine.DetailItem, 0, len(paths))
+	for _, p := range paths {
+		uri := "file:///" + strings.ReplaceAll(strings.TrimPrefix(p, "/"), `\`, "/")
+		out = append(out, engine.DetailItem{
+			Label:    label,
+			Value:    filepath.Base(filepath.Dir(p)) + "/" + filepath.Base(p),
+			Location: p,
+			Link:     uri,
+		})
+	}
+	return out
 }

@@ -46,19 +46,36 @@ type ComplianceTags struct {
 	NIST  []string `json:"nist,omitempty"`
 }
 
+type DetailItem struct {
+	Label    string `json:"label"`
+	Value    string `json:"value"`
+	Location string `json:"location,omitempty"`
+	Link     string `json:"link,omitempty"`
+}
+
+type ReferenceLink struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
 type Finding struct {
-	ID           string         `json:"id"`
-	CheckID      string         `json:"check_id"`
-	Category     string         `json:"category"`
-	Title        string         `json:"title"`
-	Status       Status         `json:"status"`
-	Severity     Severity       `json:"severity"`
-	Evidence     string         `json:"evidence"`
-	Remediation  string         `json:"remediation,omitempty"`
-	Compliance   ComplianceTags `json:"compliance,omitempty"`
-	AssetRef     string         `json:"asset_ref,omitempty"`
-	ScorePenalty int            `json:"score_penalty"`
-	Timestamp    time.Time      `json:"timestamp"`
+	ID              string          `json:"id"`
+	CheckID         string          `json:"check_id"`
+	Category        string          `json:"category"`
+	Title           string          `json:"title"`
+	Status          Status          `json:"status"`
+	Severity        Severity        `json:"severity"`
+	Evidence        string          `json:"evidence"`
+	Remediation     string          `json:"remediation,omitempty"`
+	BreakingRiskPct int             `json:"breaking_risk_pct"`
+	BreakingNote    string          `json:"breaking_note,omitempty"`
+	AIFixPrompt     string          `json:"ai_fix_prompt,omitempty"`
+	Details         []DetailItem    `json:"details,omitempty"`
+	References      []ReferenceLink `json:"references,omitempty"`
+	Compliance      ComplianceTags  `json:"compliance,omitempty"`
+	AssetRef        string          `json:"asset_ref,omitempty"`
+	ScorePenalty    int             `json:"score_penalty"`
+	Timestamp       time.Time       `json:"timestamp"`
 }
 
 type IntelMetadata struct {

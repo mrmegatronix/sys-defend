@@ -45,6 +45,7 @@ func (c *NetworkCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.F
 
 	var findings []engine.Finding
 	var exposedRisky []string
+	var riskyDetails []engine.DetailItem
 	exposedTotal := 0
 
 	for _, l := range hf.Listeners {
@@ -58,6 +59,11 @@ func (c *NetworkCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.F
 				proc = fmt.Sprintf("pid:%d", l.PID)
 			}
 			exposedRisky = append(exposedRisky, fmt.Sprintf("%s:%d/%s (%s, %s)", l.Address, l.Port, l.Proto, desc, proc))
+			riskyDetails = append(riskyDetails, engine.DetailItem{
+				Label:    fmt.Sprintf("%s:%d/%s", l.Address, l.Port, l.Proto),
+				Value:    fmt.Sprintf("%s — Process: %s (PID %d)", desc, proc, l.PID),
+				Location: l.ExePath,
+			})
 		}
 	}
 
@@ -71,6 +77,7 @@ func (c *NetworkCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.F
 			Severity:     engine.SeverityHigh,
 			Evidence:     fmt.Sprintf("Exposed sensitive port(s): %s", strings.Join(exposedRisky, "; ")),
 			Remediation:  "Bind administrative/database services to 127.0.0.1 or restrict access via host firewall/VPN.",
+			Details:      riskyDetails,
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-668"}, OWASP: []string{"A05:SecurityMisconfiguration"}, CIS: []string{"CIS-4.8"}, NIST: []string{"CM-7", "SC-7"}},
 			ScorePenalty: 10,
 		})

@@ -93,7 +93,7 @@
   .search:focus { border-color: var(--indigo); }
 
   .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; min-width: 980px; }
+  table { width: 100%; border-collapse: collapse; min-width: 1180px; }
   th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
   th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
   tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
@@ -105,6 +105,28 @@
   .st-skipped_privilege { background: rgba(143, 161, 190, 0.16); color: var(--muted); }
   .fix-box { padding: 6px 9px; background: rgba(99, 102, 241, 0.09); border-left: 2px solid var(--indigo); border-radius: 4px; font-size: 12px; color: #c9d7ef; line-height: 1.45; }
   .fix-ok { font-size: 12px; color: var(--muted); }
+  .risk-pill { display: inline-flex; align-items: center; gap: 5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+  .rk-none { background: rgba(16, 185, 129, 0.14); color: var(--emerald); }
+  .rk-low { background: rgba(56, 189, 248, 0.16); color: var(--cyan); }
+  .rk-med { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+  .rk-high { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
+  .risk-note { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+  .risk-bar { height: 4px; border-radius: 999px; background: #1e293b; margin-top: 5px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 999px; }
+  .ai-actions { display: flex; flex-direction: column; gap: 6px; }
+  .btn-ai { background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(56,189,248,0.18)); border: 1px solid rgba(99,102,241,0.55); color: #e0e7ff; padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; text-align: center; }
+  .btn-ai:hover { background: rgba(99,102,241,0.38); }
+  .btn-ai-sub { background: var(--bg); border: 1px solid var(--border-strong); color: var(--muted); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; white-space: nowrap; text-align: center; }
+  .btn-ai-sub:hover { color: var(--text); border-color: var(--indigo); }
+  details.item-details { margin-top: 7px; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  details.item-details summary { cursor: pointer; font-size: 11px; font-weight: 700; color: var(--cyan); user-select: none; }
+  .detail-ul { margin: 6px 0 2px; padding-left: 14px; font-size: 11px; color: #cbd5e1; max-height: 180px; overflow-y: auto; line-height: 1.45; }
+  .detail-ul li { margin-bottom: 3px; word-break: break-word; }
+  a.ext-link { color: var(--cyan); text-decoration: none; border-bottom: 1px dotted rgba(56,189,248,0.5); }
+  a.ext-link:hover { color: #7dd3fc; border-bottom-style: solid; }
+  a.comp-pill { text-decoration: none; }
+  a.comp-pill:hover { border-color: var(--cyan); color: #fff; }
+  .prompt-pre { background: var(--bg); border: 1px solid var(--border-strong); border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; color: #dbeafe; white-space: pre-wrap; max-height: 360px; overflow-y: auto; line-height: 1.5; margin: 10px 0 14px; }
   .pill-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
   .comp-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #1a2438; border: 1px solid var(--border-strong); font-size: 11px; color: #c7d6ee; white-space: nowrap; }
 
@@ -172,6 +194,7 @@
         <div id="topMeta" class="topbar-meta">Loading latest scan...</div>
       </div>
       <div class="topbar-right">
+        <button class="btn" onclick="openStorageModal()">&#x1F4BE; Storage &amp; Cleaner</button>
         <button class="btn" onclick="openModal('devices')">Connected Devices</button>
         <button class="btn" onclick="openModal('ssh')">SSH Scan</button>
         <button class="btn" onclick="openModal('ip')">IP Scan</button>
@@ -227,13 +250,15 @@
       <table>
         <thead>
           <tr>
-            <th style="width:112px">Status</th>
-            <th style="width:148px">Finding ID</th>
-            <th style="width:88px">Module</th>
-            <th style="width:18%">Finding</th>
-            <th style="width:23%">Evidence</th>
-            <th style="width:23%">Solution / Fix</th>
-            <th style="width:168px">Compliance</th>
+            <th style="width:104px">Status</th>
+            <th style="width:136px">Finding ID</th>
+            <th style="width:82px">Module</th>
+            <th style="width:15%">Finding</th>
+            <th style="width:22%">Evidence &amp; Detailed Items</th>
+            <th style="width:18%">Solution / Fix</th>
+            <th style="width:112px">Break Risk %</th>
+            <th style="width:118px">AI Fix</th>
+            <th style="width:150px">Compliance &amp; Links</th>
           </tr>
         </thead>
         <tbody id="findingsBody"></tbody>
@@ -297,6 +322,46 @@
         <button class="btn" onclick="loadDevices()">&#x21bb; Refresh</button>
       </div>
       <div id="deviceList" class="dev-list"><div class="dev-sub">Click Refresh to discover devices...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Storage De-Clutter & Safe-Mode Temp Cleaner Modal -->
+<div id="storageModal" class="modal-bg" onclick="if(event.target===this) closeStorageModal()">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-head">
+      <h3>Storage De-Clutter &amp; Safe-Mode Temp Cleaner</h3>
+      <button class="btn" onclick="closeStorageModal()">Close</button>
+    </div>
+    <div id="diskMeters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <label style="font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input id="chkSafeMode" type="checkbox" checked> <strong>Safe Mode</strong> (skip files modified within last
+        <input id="inpMinAge" type="number" value="24" min="1" max="720" style="width:54px;background:var(--bg);border:1px solid var(--border-strong);color:var(--text);border-radius:5px;padding:2px 6px"> hours)
+      </label>
+      <button class="btn" onclick="loadStorageAnalysis()">&#x21bb; Refresh Drives</button>
+    </div>
+    <div id="cleanTargetList" class="dev-list" style="max-height:240px"></div>
+    <div id="cleanOutput" style="display:none;margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button id="btnDryRun" class="btn btn-primary" onclick="runStorageClean(true)">&#x1F50D; Dry Run (Preview Only)</button>
+      <button id="btnRealClean" class="btn" style="border-color:var(--amber);color:var(--amber)" onclick="runStorageClean(false)">&#x1F9F9; Clean Selected (Safe Mode)</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Fix Prompt Modal -->
+<div id="aiModal" class="modal-bg" onclick="if(event.target===this) closeAIModal()">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-head">
+      <h3 id="aiModalTitle">AI Fix Remediation Prompt</h3>
+      <button class="btn" onclick="closeAIModal()">Close</button>
+    </div>
+    <div id="aiModalRisk" class="kpi-sub" style="margin-bottom:8px"></div>
+    <pre id="aiModalPrompt" class="prompt-pre"></pre>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-primary" onclick="copyCurrentAIPrompt()">Copy AI Fix Prompt</button>
+      <button class="btn" onclick="closeAIModal()">Done</button>
     </div>
   </div>
 </div>
@@ -437,6 +502,30 @@ function renderDashboard() {
 function setCat(c) { activeCat = (activeCat === c && c !== 'all') ? 'all' : c; renderDashboard(); }
 function setStatus(s) { activeStatus = s; renderDashboard(); }
 
+let currentAIPrompt = '';
+function riskBadgeClass(pct) {
+  if (pct <= 0) return 'rk-none';
+  if (pct <= 15) return 'rk-low';
+  if (pct <= 35) return 'rk-med';
+  return 'rk-high';
+}
+function riskFillColor(pct) {
+  if (pct <= 0) return 'var(--emerald)';
+  if (pct <= 15) return 'var(--cyan)';
+  if (pct <= 35) return 'var(--amber)';
+  return 'var(--crimson)';
+}
+function compLinkURL(tag) {
+  const u = String(tag).toUpperCase();
+  if (u.startsWith('CWE-')) return 'https://cwe.mitre.org/data/definitions/' + u.slice(4) + '.html';
+  if (u.startsWith('LLM')) return 'https://genai.owasp.org/llm-top-10/';
+  if (u.startsWith('A0') || u.startsWith('A1')) return 'https://owasp.org/Top10/';
+  if (u.includes('FIPS-203')) return 'https://csrc.nist.gov/pubs/fips/203/final';
+  if (u.startsWith('NIST:')) return 'https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home';
+  if (u.startsWith('CIS-')) return 'https://www.cisecurity.org/controls/cis-controls-list';
+  return '';
+}
+
 function renderTable() {
   if (!currentScan || !currentScan.report) return;
   const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
@@ -449,28 +538,176 @@ function renderTable() {
 
   const tb = document.getElementById('findingsBody');
   if (rows.length === 0) {
-    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px">No findings match the current filter.</td></tr>';
+    tb.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:26px">No findings match the current filter.</td></tr>';
     return;
   }
-  tb.innerHTML = rows.map(f => {
+  window._findingMap = {};
+  tb.innerHTML = rows.map((f, idx) => {
+    const key = 'f_' + idx;
+    window._findingMap[key] = f;
     const c = f.compliance || {};
-    const pills = [
+    const allTags = [
       ...(c.cwe || []), ...(c.owasp || []), ...(c.cis || []),
       ...(c.nist || []).map(x => 'NIST:' + x)
-    ].map(t => `<span class="comp-pill">${esc(t)}</span>`).join('');
+    ];
+    const pills = allTags.map(t => {
+      const url = compLinkURL(t);
+      return url
+        ? `<a class="comp-pill" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t)} &#x2197;</a>`
+        : `<span class="comp-pill">${esc(t)}</span>`;
+    }).join('');
+    const extraRefs = (f.references || []).filter(r => r.url && r.url.includes('nvd.nist.gov')).map(r =>
+      `<a class="comp-pill" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)} &#x2197;</a>`
+    ).join('');
+
+    let detailsHtml = '';
+    if (f.details && f.details.length > 0) {
+      const items = f.details.map(d => {
+        const val = d.link
+          ? `<a class="ext-link" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${esc(d.value)} &#x2197;</a>`
+          : esc(d.value);
+        const loc = d.location ? ` <span class="mono" style="color:var(--muted)">(${esc(d.location)})</span>` : '';
+        return `<li><strong>${esc(d.label)}:</strong> ${val}${loc}</li>`;
+      }).join('');
+      detailsHtml = `<details class="item-details"><summary>View ${f.details.length} detailed item(s)</summary><ul class="detail-ul">${items}</ul></details>`;
+    }
+
     const fixCell = (f.remediation && f.status !== 'OK')
       ? `<div class="fix-box">${esc(f.remediation)}</div>`
       : `<span class="fix-ok">${f.status === 'OK' ? 'No action required' : 'Review evidence'}</span>`;
+
+    const pct = Number(f.breaking_risk_pct || 0);
+    const riskCell = `
+      <span class="risk-pill ${riskBadgeClass(pct)}">${pct}%</span>
+      <div class="risk-bar"><div class="risk-bar-fill" style="width:${Math.min(100, pct)}%;background:${riskFillColor(pct)}"></div></div>
+      ${f.breaking_note ? `<div class="risk-note">${esc(f.breaking_note)}</div>` : ''}`;
+
+    const aiCell = (f.ai_fix_prompt && f.status !== 'OK')
+      ? `<div class="ai-actions">
+           <button class="btn-ai" onclick="openAIModal('${key}')">&#x2728; AI Fix</button>
+           <button class="btn-ai-sub" onclick="quickCopyAI('${key}')">Copy Prompt</button>
+         </div>`
+      : `<span class="fix-ok">N/A</span>`;
+
     return `<tr>
       <td><span class="badge st-${esc(f.status.toLowerCase())}">${esc(f.status)}</span></td>
       <td class="mono" style="font-size:12px;color:#c7d6ee">${esc(f.id)}</td>
       <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted)">${esc(f.category)}</td>
       <td><strong>${esc(f.title)}</strong></td>
-      <td><div>${esc(f.evidence)}</div></td>
+      <td><div>${esc(f.evidence)}</div>${detailsHtml}</td>
       <td>${fixCell}</td>
-      <td><div class="pill-wrap mono">${pills}</div></td>
+      <td>${riskCell}</td>
+      <td>${aiCell}</td>
+      <td><div class="pill-wrap mono">${extraRefs}${pills}</div></td>
     </tr>`;
   }).join('');
+}
+
+function openAIModal(key) {
+  const f = (window._findingMap || {})[key];
+  if (!f) return;
+  currentAIPrompt = f.ai_fix_prompt || '';
+  document.getElementById('aiModalTitle').textContent = `AI Fix — ${f.id}: ${f.title}`;
+  document.getElementById('aiModalRisk').textContent = `Estimated Breaking Risk if Fixed: ${f.breaking_risk_pct || 0}% — ${f.breaking_note || ''}`;
+  document.getElementById('aiModalPrompt').textContent = currentAIPrompt;
+  document.getElementById('aiModal').classList.add('open');
+}
+function closeAIModal() { document.getElementById('aiModal').classList.remove('open'); }
+async function openStorageModal() {
+  document.getElementById('storageModal').classList.add('open');
+  document.getElementById('cleanOutput').style.display = 'none';
+  await loadStorageAnalysis();
+}
+function closeStorageModal() { document.getElementById('storageModal').classList.remove('open'); }
+
+async function loadStorageAnalysis() {
+  const dm = document.getElementById('diskMeters');
+  const tl = document.getElementById('cleanTargetList');
+  dm.innerHTML = '<div class="dev-sub">Scanning local drives...</div>';
+  tl.innerHTML = '<div class="dev-sub">Measuring allowlisted temp &amp; cache folders...</div>';
+  try {
+    const r = await fetch('/api/storage/analyze');
+    const d = await r.json();
+    const disks = d.disks || [];
+    dm.innerHTML = disks.map(dk => {
+      const freeGB = (dk.free_bytes / (1024**3)).toFixed(1);
+      const totGB = (dk.total_bytes / (1024**3)).toFixed(1);
+      const fill = dk.free_pct < 5 ? 'var(--crimson)' : dk.free_pct < 15 ? 'var(--amber)' : 'var(--emerald)';
+      return `<div class="card" style="padding:10px 12px">
+        <div class="mod-top"><strong class="mono">${esc(dk.mount)}</strong><span class="mono" style="font-size:11px;color:${fill}">${freeGB} GB free (${dk.free_pct.toFixed(0)}%)</span></div>
+        <div class="mod-bar"><div class="mod-bar-fill" style="width:${Math.min(100, dk.used_pct).toFixed(1)}%;background:${fill}"></div></div>
+        <div class="kpi-sub" style="font-size:11px">${totGB} GB total &bull; ${dk.used_pct.toFixed(1)}% used</div>
+      </div>`;
+    }).join('') || '<div class="dev-sub">No local drives reported.</div>';
+
+    const targets = (d.targets || []).filter(t => t.exists);
+    tl.innerHTML = targets.map(t => {
+      const mb = (t.size_bytes / (1024 * 1024)).toFixed(1);
+      const checked = t.safety === 'SAFE' ? 'checked' : '';
+      return `<label class="dev-row" style="cursor:pointer">
+        <div style="display:flex;align-items:flex-start;gap:10px;min-width:0">
+          <input type="checkbox" class="clean-chk" value="${esc(t.id)}" ${checked} style="margin-top:3px">
+          <div class="dev-info">
+            <div class="dev-title"><span class="mode-tag">${esc(t.safety)}</span>${esc(t.name)}</div>
+            <div class="dev-sub mono">${esc(t.path)}</div>
+            <div class="dev-sub">${esc(t.description)}</div>
+          </div>
+        </div>
+        <span class="score-chip ${t.size_bytes > 200*1024*1024 ? 'sc-med' : 'sc-high'}">${mb} MB (${t.file_count})</span>
+      </label>`;
+    }).join('') || '<div class="dev-sub">No clutter folders found.</div>';
+  } catch (e) {
+    tl.innerHTML = `<div class="dev-sub">Analysis failed: ${esc(e.message)}</div>`;
+  }
+}
+
+async function runStorageClean(dryRun) {
+  const ids = Array.from(document.querySelectorAll('.clean-chk:checked')).map(c => c.value);
+  if (ids.length === 0) return showToast('Select at least one temp/cache folder first.', true);
+  if (!dryRun && !confirm(`Clean ${ids.length} selected temp/cache target(s) in Safe Mode? Active/locked files and recent files will be skipped.`)) {
+    return;
+  }
+  const safeMode = document.getElementById('chkSafeMode').checked;
+  const minAge = parseInt(document.getElementById('inpMinAge').value, 10) || 24;
+  const btn = document.getElementById(dryRun ? 'btnDryRun' : 'btnRealClean');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/storage/clean', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ target_ids: ids, dry_run: dryRun, safe_mode: safeMode, min_age_hours: minAge })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Cleaner failed');
+    const out = document.getElementById('cleanOutput');
+    out.style.display = 'block';
+    const modeLbl = d.dry_run ? 'DRY RUN PREVIEW (0 bytes deleted)' : 'SAFE CLEAN COMPLETED';
+    out.innerHTML = `<div class="fix-box">
+      <strong>${modeLbl}</strong> — ${d.total_files} eligible file(s), <strong>${d.total_freed_mb.toFixed(1)} MB</strong> ${d.dry_run ? 'reclaimable' : 'freed'}
+      (Skipped Safe &lt;${d.min_age_hours}h: ${d.skipped_safe} | Locked/Protected: ${d.skipped_locked})
+      <ul class="detail-ul">${(d.results||[]).map(x => `<li><strong>${esc(x.name)}:</strong> ${(x.bytes_freed/(1024*1024)).toFixed(1)} MB (${x.matched_files} files, ${x.skipped_safe} recent skipped)</li>`).join('')}</ul>
+    </div>`;
+    if (!dryRun) await loadStorageAnalysis();
+  } catch (e) {
+    showToast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+async function copyCurrentAIPrompt() {
+  if (!currentAIPrompt) return;
+  try {
+    await navigator.clipboard.writeText(currentAIPrompt);
+    showToast('AI Fix prompt copied to clipboard — paste into your AI coding assistant.');
+  } catch {
+    showToast('Select and copy the prompt text from the modal.', false);
+  }
+}
+async function quickCopyAI(key) {
+  const f = (window._findingMap || {})[key];
+  if (!f || !f.ai_fix_prompt) return;
+  currentAIPrompt = f.ai_fix_prompt;
+  await copyCurrentAIPrompt();
 }
 
 async function rescanLocal() {

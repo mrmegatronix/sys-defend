@@ -141,6 +141,7 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 				if f.ID == "" {
 					f.ID = c.ID()
 				}
+				EnrichFinding(&f, host)
 				findings = append(findings, f)
 				if f.ScorePenalty > 0 {
 					categoryPenalty[f.Category] += f.ScorePenalty
@@ -278,4 +279,120 @@ func correlateAttackPaths(findings []Finding) []AttackPath {
 		})
 	}
 	return paths
+}
+
+// EnrichFinding populates default BreakingRiskPct, BreakingNote, AIFixPrompt, and clickable References
+// for any finding that did not explicitly override them.
+func EnrichFinding(f *Finding, host HostSummary) {
+	if f.Status == StatusOK {
+		f.BreakingRiskPct = 0
+		if f.BreakingNote == "" {
+			f.BreakingNote = "Already compliant; no change needed."
+		}
+	} else {
+		if f.BreakingRiskPct == 0 {
+			f.BreakingRiskPct, f.BreakingNote = defaultBreakingRisk(f)
+		}
+		if f.AIFixPrompt == "" {
+			f.AIFixPrompt = buildAIFixPrompt(f, host)
+		}
+	}
+	if len(f.References) == 0 {
+		f.References = buildComplianceReferences(f)
+	}
+}
+
+func defaultBreakingRisk(f *Finding) (int, string) {
+	id := strings.ToUpper(f.ID)
+	switch {
+	case strings.Contains(id, "UNICODE"):
+		return 10, "Low risk: stripping invisible Unicode rarely affects valid Markdown/code."
+	case strings.Contains(id, "FRONTMATTER"):
+		return 2, "Minimal risk: adding YAML frontmatter header is non-breaking."
+	case strings.Contains(id, "UNPINNED"):
+		return 15, "Low-moderate risk: pinned versions prevent unexpected updates; verify version exists."
+	case strings.Contains(id, "SKILL-EXEC") || strings.Contains(id, "INJECTION"):
+		return 20, "Moderate risk: rewriting shell pipelines in skills may alter skill behavior; test after edit."
+	case strings.Contains(id, "SECRET"):
+		return 30, "Moderate risk: rotating exposed keys requires updating apps/MCP configs that use them."
+	case strings.Contains(id, "UNQUOTED-SVC"):
+		return 8, "Low risk: quoting ImagePath is safe; restart service to verify."
+	case strings.Contains(id, "RISKY-PORTS") || strings.Contains(id, "NET-"):
+		return 35, "Moderate risk: closing/rebinding SMB, VNC, or WinRM may interrupt remote admin workflows."
+	case strings.Contains(id, "WINGET") || strings.Contains(id, "APT") || strings.Contains(id, "DNF") || strings.Contains(id, "UPD-"):
+		return 25, "Moderate risk: bulk package upgrades can introduce app config or API changes."
+	case strings.Contains(id, "FW-"):
+		return 40, "Moderate-high risk: enabling default-deny firewall can block legitimate inbound apps without allow rules."
+	case strings.Contains(id, "PQC") || strings.Contains(id, "TLS"):
+		return 20, "Moderate risk: upgrading SSH/TLS/OpenSSL for ML-KEM may require modern client compatibility."
+	case strings.Contains(id, "CVE-"):
+		return 20, "Moderate risk: patching vulnerable software may require service restart."
+	case strings.Contains(id, "MAL-"):
+		return 15, "Low-moderate risk: quarantining temp binaries is usually safe after confirming non-installer origin."
+	default:
+		return 15, "Low-moderate risk: review dry-run diff before applying."
+	}
+}
+
+func buildAIFixPrompt(f *Finding, host HostSummary) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Fix sys-defend security finding %s (%s) on %s (%s).\n", f.ID, f.Title, host.Hostname, host.OSVersion)
+	fmt.Fprintf(&b, "Severity: %s | Estimated Breaking Risk: %d%% (%s)\n", f.Severity, f.BreakingRiskPct, f.BreakingNote)
+	fmt.Fprintf(&b, "Evidence: %s\n", f.Evidence)
+	if len(f.Details) > 0 {
+		b.WriteString("Affected Items:\n")
+		limit := len(f.Details)
+		if limit > 8 {
+			limit = 8
+		}
+		for i := 0; i < limit; i++ {
+			d := f.Details[i]
+			fmt.Fprintf(&b, "- %s: %s", d.Label, d.Value)
+			if d.Location != "" {
+				fmt.Fprintf(&b, " (%s)", d.Location)
+			}
+			b.WriteByte('\n')
+		}
+	}
+	if f.Remediation != "" {
+		fmt.Fprintf(&b, "Recommended Fix: %s\n", f.Remediation)
+	}
+	b.WriteString("Instructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.")
+	return b.String()
+}
+
+func buildComplianceReferences(f *Finding) []ReferenceLink {
+	var refs []ReferenceLink
+	seen := map[string]bool{}
+	add := func(title, url string) {
+		if url == "" || seen[url] {
+			return
+		}
+		seen[url] = true
+		refs = append(refs, ReferenceLink{Title: title, URL: url})
+	}
+
+	if strings.HasPrefix(strings.ToUpper(f.ID), "CVE-CVE-") {
+		cveID := strings.TrimPrefix(strings.ToUpper(f.ID), "CVE-")
+		add(cveID+" (NVD)", "https://nvd.nist.gov/vuln/detail/"+cveID)
+	}
+	for _, cwe := range f.Compliance.CWE {
+		num := strings.TrimPrefix(strings.ToUpper(cwe), "CWE-")
+		add(cwe, "https://cwe.mitre.org/data/definitions/"+num+".html")
+	}
+	for _, ow := range f.Compliance.OWASP {
+		if strings.HasPrefix(strings.ToUpper(ow), "LLM") {
+			add("OWASP "+ow, "https://genai.owasp.org/llm-top-10/")
+		} else {
+			add("OWASP "+ow, "https://owasp.org/Top10/")
+		}
+	}
+	for _, n := range f.Compliance.NIST {
+		if strings.HasPrefix(strings.ToUpper(n), "FIPS-203") {
+			add("NIST FIPS 203 (ML-KEM)", "https://csrc.nist.gov/pubs/fips/203/final")
+		} else {
+			add("NIST "+n, "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home")
+		}
+	}
+	return refs
 }

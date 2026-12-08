@@ -260,8 +260,10 @@
             <th class="col-id">Finding ID</th>
             <th class="col-cat">Module</th>
             <th class="col-finding">Finding</th>
-            <th class="col-ev">Evidence</th>
+            <th class="col-ev">Evidence &amp; Items</th>
             <th class="col-fix">Solution / Fix</th>
+            <th style="width:96px">Break Risk %</th>
+            <th style="width:15%">AI Fix Prompt</th>
             <th class="col-comp">Compliance</th>
           </tr>
         </thead>
@@ -272,7 +274,19 @@
             <td class="mono" style="font-size:12px;color:#c7d6ee;word-break:break-word">{{.ID}}</td>
             <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap">{{.Category}}</td>
             <td><strong>{{.Title}}</strong></td>
-            <td><div class="ev-text">{{.Evidence}}</div></td>
+            <td>
+              <div class="ev-text">{{.Evidence}}</div>
+              {{if .Details}}
+              <details style="margin-top:6px;font-size:11px;color:#93c5fd">
+                <summary style="cursor:pointer">View {{len .Details}} detailed item(s)</summary>
+                <ul style="margin:4px 0 0;padding-left:14px;color:#cbd5e1">
+                  {{range .Details}}
+                  <li><strong>{{.Label}}:</strong> {{if .Link}}<a href="{{.Link}}" target="_blank" rel="noopener" style="color:#38bdf8">{{.Value}}</a>{{else}}{{.Value}}{{end}}</li>
+                  {{end}}
+                </ul>
+              </details>
+              {{end}}
+            </td>
             <td>
               {{if and .Remediation (ne .Status "OK")}}
               <div class="fix-box" style="margin-top:0">{{.Remediation}}</div>
@@ -281,16 +295,27 @@
               {{end}}
             </td>
             <td>
+              <span class="badge {{if eq .BreakingRiskPct 0}}st-ok{{else if le .BreakingRiskPct 15}}st-suggestion{{else if le .BreakingRiskPct 35}}st-warning{{else}}st-critical{{end}}">{{.BreakingRiskPct}}%</span>
+              {{if .BreakingNote}}<div style="font-size:11px;color:var(--muted);margin-top:4px">{{.BreakingNote}}</div>{{end}}
+            </td>
+            <td>
+              {{if and .AIFixPrompt (ne .Status "OK")}}
+              <details style="font-size:11px;color:#a5b4fc">
+                <summary style="cursor:pointer">View AI Fix Prompt</summary>
+                <pre style="white-space:pre-wrap;font-size:11px;background:#090d16;padding:6px;border-radius:6px;margin-top:4px;color:#dbeafe">{{.AIFixPrompt}}</pre>
+              </details>
+              {{else}}
+              <span style="font-size:12px;color:var(--muted)">N/A</span>
+              {{end}}
+            </td>
+            <td>
               <div class="pill-wrap mono">
-                {{range .Compliance.CWE}}<span class="comp-pill">{{.}}</span>{{end}}
-                {{range .Compliance.OWASP}}<span class="comp-pill">{{.}}</span>{{end}}
-                {{range .Compliance.CIS}}<span class="comp-pill">{{.}}</span>{{end}}
-                {{range .Compliance.NIST}}<span class="comp-pill">NIST:{{.}}</span>{{end}}
+                {{range .References}}<a class="comp-pill" href="{{.URL}}" target="_blank" rel="noopener" style="text-decoration:none">{{.Title}} &#x2197;</a>{{end}}
               </div>
             </td>
           </tr>
           {{end}}
-          <tr id="emptyRow" style="display:none"><td colspan="7" class="empty-row">No findings match the current filter.</td></tr>
+          <tr id="emptyRow" style="display:none"><td colspan="9" class="empty-row">No findings match the current filter.</td></tr>
         </tbody>
       </table>
     </div>

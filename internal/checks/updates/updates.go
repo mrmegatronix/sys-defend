@@ -41,6 +41,7 @@ func runWindowsUpdates(ctx context.Context) []engine.Finding {
 			lines := strings.Split(string(out), "\n")
 			pending := 0
 			inTable := false
+			var details []engine.DetailItem
 			for _, l := range lines {
 				trimmed := strings.TrimSpace(l)
 				if strings.HasPrefix(trimmed, "---") {
@@ -49,6 +50,20 @@ func runWindowsUpdates(ctx context.Context) []engine.Finding {
 				}
 				if inTable && trimmed != "" && !strings.Contains(strings.ToLower(trimmed), "upgrades available") && !strings.Contains(strings.ToLower(trimmed), "package(s) have version") {
 					pending++
+					if len(details) < 30 {
+						fields := strings.Fields(trimmed)
+						label := trimmed
+						val := "upgrade available"
+						if len(fields) >= 4 {
+							label = fields[0]
+							val = fmt.Sprintf("%s -> %s", fields[len(fields)-3], fields[len(fields)-2])
+						}
+						details = append(details, engine.DetailItem{
+							Label: label,
+							Value: val,
+							Link:  "https://winget.run/search?query=" + strings.ReplaceAll(label, " ", "+"),
+						})
+					}
 				}
 			}
 			if pending > 0 {
@@ -68,6 +83,7 @@ func runWindowsUpdates(ctx context.Context) []engine.Finding {
 					Severity:     sev,
 					Evidence:     fmt.Sprintf("%d package upgrade(s) available via winget.", pending),
 					Remediation:  "Run `winget upgrade --all` or review individual updates with `winget upgrade`.",
+					Details:      details,
 					Compliance:   engine.ComplianceTags{CWE: []string{"CWE-1104"}, CIS: []string{"CIS-7.2"}, NIST: []string{"SI-2"}},
 					ScorePenalty: penalty,
 				})

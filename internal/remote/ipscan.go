@@ -308,17 +308,22 @@ func buildRemoteReport(target, osDesc, mode string, start time.Time, findings []
 		hardening = 0
 	}
 
+	host := engine.HostSummary{
+		Hostname:  target,
+		OS:        mode,
+		Arch:      "remote",
+		OSVersion: osDesc,
+	}
+	for i := range findings {
+		engine.EnrichFinding(&findings[i], host)
+	}
+
 	return &engine.ScanReport{
 		SchemaVersion:  engine.SchemaVersion,
 		ToolVersion:    engine.ToolVersion,
 		Timestamp:      start,
 		DurationMs:     time.Since(start).Milliseconds(),
-		Host: engine.HostSummary{
-			Hostname:  target,
-			OS:        mode,
-			Arch:      "remote",
-			OSVersion: osDesc,
-		},
+		Host:           host,
 		Privilege:      engine.PrivilegeNone,
 		CoveragePct:    100.0,
 		HardeningIndex: hardening,

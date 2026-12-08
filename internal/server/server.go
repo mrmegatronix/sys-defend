@@ -19,6 +19,7 @@ import (
 	"github.com/mrmegatronix/sys-defend/internal/intel"
 	"github.com/mrmegatronix/sys-defend/internal/ledger"
 	"github.com/mrmegatronix/sys-defend/internal/remote"
+	"github.com/mrmegatronix/sys-defend/internal/storage"
 )
 
 //go:embed dashboard.html
@@ -166,6 +167,8 @@ func (s *Server) Start() error {
 	mux.HandleFunc("/api/scan/ssh", s.handleScanSSH)
 	mux.HandleFunc("/api/devices", s.handleDevices)
 	mux.HandleFunc("/api/scan/device", s.handleScanDevice)
+	mux.HandleFunc("/api/storage/analyze", s.handleStorageAnalyze)
+	mux.HandleFunc("/api/storage/clean", s.handleStorageClean)
 
 	fmt.Printf("sys-defend Dashboard listening on http://%s\n", s.cfg.Addr)
 	return http.ListenAndServe(s.cfg.Addr, mux)
@@ -348,6 +351,24 @@ func (s *Server) handleScanDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, rec)
+}
+
+func (s *Server) handleStorageAnalyze(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, storage.Analyze())
+}
+
+func (s *Server) handleStorageClean(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req storage.CleanRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.TargetIDs) == 0 {
+		writeErr(w, http.StatusBadRequest, "select at least one allowlisted target_id")
+		return
+	}
+	res := storage.Clean(req)
+	writeJSON(w, http.StatusOK, res)
 }
 
 func sanitizeID(s string) string {
