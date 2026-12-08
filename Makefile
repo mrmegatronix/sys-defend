@@ -8,7 +8,10 @@ LDFLAGS := -s -w \
 	-X github.com/mrmegatronix/sys-defend/internal/engine.Commit=$(COMMIT) \
 	-X github.com/mrmegatronix/sys-defend/internal/engine.BuildDate=$(DATE)
 
-.PHONY: build build-all test vet clean
+.PHONY: build build-all test vet clean auto-commit
+
+auto-commit:
+	bash scripts/auto-commit.sh
 
 build:
 	CGO_ENABLED=0 go build -ldflags="$(LDFLAGS)" -o dist/$(APP) $(PKG)
