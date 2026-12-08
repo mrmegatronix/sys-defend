@@ -2,12 +2,16 @@ package engine
 
 import (
 	"context"
+	"log/slog"
 	"time"
 )
 
-const (
-	SchemaVersion = "1.0.0"
-	ToolVersion   = "0.1.0"
+const SchemaVersion = "1.1.0"
+
+var (
+	ToolVersion = "0.2.0"
+	Commit      = "dev"
+	BuildDate   = "unknown"
 )
 
 type Status string
@@ -121,46 +125,71 @@ type SummaryCounts struct {
 }
 
 type LedgerRef struct {
-	Index      int    `json:"index"`
-	MerkleRoot string `json:"merkle_root"`
-	PrevRoot   string `json:"prev_root"`
-	Signature  string `json:"signature"`
-	PublicKey  string `json:"public_key"`
+	Index        int    `json:"index"`
+	MerkleRoot   string `json:"merkle_root"`
+	PrevRoot     string `json:"prev_root"`
+	PrevHash     string `json:"prev_hash,omitempty"`
+	AnchorDigest string `json:"anchor_digest,omitempty"`
+	Signature    string `json:"signature"`
+	PublicKey    string `json:"public_key"`
+}
+
+type CheckResultMeta struct {
+	ID         string `json:"id"`
+	Category   string `json:"category"`
+	DurationMs int64  `json:"duration_ms"`
+	Status     Status `json:"status"`
+	Error      string `json:"error,omitempty"`
 }
 
 type ScanReport struct {
-	SchemaVersion  string         `json:"schema_version"`
-	ToolVersion    string         `json:"tool_version"`
-	Timestamp      time.Time      `json:"timestamp"`
-	DurationMs     int64          `json:"duration_ms"`
-	Host           HostSummary    `json:"host"`
-	Privilege      PrivilegeLevel `json:"privilege"`
-	CoveragePct    float64        `json:"coverage_pct"`
-	HardeningIndex int            `json:"hardening_index"`
-	CategoryScores map[string]int `json:"category_scores"`
-	Intel          IntelMetadata  `json:"intel"`
-	Summary        SummaryCounts  `json:"summary"`
-	AttackPaths    []AttackPath   `json:"attack_paths,omitempty"`
-	Findings       []Finding      `json:"findings"`
-	Ledger         *LedgerRef     `json:"ledger,omitempty"`
+	SchemaVersion  string            `json:"schema_version"`
+	ToolVersion    string            `json:"tool_version"`
+	Timestamp      time.Time         `json:"timestamp"`
+	DurationMs     int64             `json:"duration_ms"`
+	Host           HostSummary       `json:"host"`
+	Privilege      PrivilegeLevel    `json:"privilege"`
+	CoveragePct    float64           `json:"coverage_pct"`
+	HardeningIndex int               `json:"hardening_index"`
+	CategoryScores map[string]int    `json:"category_scores"`
+	Intel          IntelMetadata     `json:"intel"`
+	Summary        SummaryCounts     `json:"summary"`
+	AttackPaths    []AttackPath      `json:"attack_paths,omitempty"`
+	Findings       []Finding         `json:"findings"`
+	CheckMetrics   []CheckResultMeta `json:"check_metrics,omitempty"`
+	Ledger         *LedgerRef        `json:"ledger,omitempty"`
+	LedgerError    string            `json:"ledger_error,omitempty"`
+	PinSalt        string            `json:"-"` // Runtime-only salt for HTML PIN gate (never serialized to JSON)
+	PinHash        string            `json:"-"` // Runtime-only SHA-256(salt:pin) for HTML PIN gate
 }
 
 type ScanOptions struct {
-	Categories      []string
-	VerifyID        string
-	AllowRefresh    bool
-	ActiveProbe     bool
-	IntelBundlePath string
-	LedgerDir       string
-	NoLedger        bool
-	Timeout         time.Duration
+	Categories           []string
+	VerifyID             string
+	AllowRefresh         bool
+	ActiveProbe          bool
+	IntelBundlePath      string
+	IntelPubKey          string
+	AllowUnverifiedIntel bool
+	YaraRulesPath        string
+	NmapEnabled          bool
+	NmapTarget           string
+	GeoIPPath            string
+	CryptoScopePath      string
+	VTEnabled            bool
+	VTAPIKey             string
+	LedgerDir            string
+	NoLedger             bool
+	Workers              int
+	Timeout              time.Duration
 }
 
 type ScanContext struct {
 	Options    ScanOptions
 	Privilege  PrivilegeLevel
-	Facts      any // *facts.HostFacts (kept untyped here to avoid circular imports)
+	Facts      any // *facts.HostFacts
 	Intel      any // *intel.Store
+	Logger     *slog.Logger
 	OnProgress func(done, total int, category, name string)
 }
 

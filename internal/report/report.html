@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
 <title>sys-defend Security &amp; Compliance Report — {{.Host.Hostname}}</title>
 <style>
   :root {
@@ -19,6 +20,7 @@
     --emerald: #10b981;
     --amber: #f59e0b;
     --crimson: #ef4444;
+    --slate: #64748b;
     --radius: 10px;
   }
   * { box-sizing: border-box; }
@@ -42,7 +44,10 @@
   .sc-med { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
   .sc-low { background: rgba(239, 68, 68, 0.18); color: var(--crimson); }
   .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-  .seal-mini { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.4; }
+  .seal-mini { border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.4; }
+  .seal-mini.seal-ok { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+  .seal-mini.seal-warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); color: #fcd34d; }
+  .seal-mini.seal-muted { background: rgba(100, 116, 139, 0.12); border: 1px solid var(--border-strong); color: var(--muted); }
   .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 
   /* Main Editorial Compliance Workspace (1080p optimized) */
@@ -50,8 +55,14 @@
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
   .topbar h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; }
   .topbar-meta { margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seal-badge { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 8px 14px; flex-shrink: 0; }
-  .seal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); flex-shrink: 0; }
+  .seal-badge { display: flex; align-items: center; gap: 10px; background: var(--panel); border-radius: 10px; padding: 8px 14px; flex-shrink: 0; }
+  .seal-badge.seal-ok { border: 1px solid rgba(16, 185, 129, 0.4); }
+  .seal-badge.seal-warn { border: 1px solid rgba(245, 158, 11, 0.45); }
+  .seal-badge.seal-muted { border: 1px solid var(--border-strong); }
+  .seal-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .seal-ok .seal-dot { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+  .seal-warn .seal-dot { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .seal-muted .seal-dot { background: var(--slate); }
   .seal-text { font-size: 12px; font-weight: 600; white-space: nowrap; }
   .seal-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
@@ -59,18 +70,26 @@
   .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 18px; min-width: 0; }
   .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); white-space: nowrap; }
-  .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; white-space: nowrap; }
+  .kpi-val { font-size: 26px; font-weight: 800; margin-top: 6px; letter-spacing: -0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val-sm { font-size: 19px; margin-top: 10px; }
   .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txt-ok { color: var(--emerald); }
+  .txt-warn { color: var(--amber); }
+  .txt-muted { color: var(--muted); }
   .dist-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #1e293b; margin-top: 10px; }
   .bar-crit { background: var(--crimson); }
   .bar-warn { background: var(--amber); }
   .bar-sugg { background: var(--cyan); }
   .bar-ok { background: var(--emerald); }
+  .bar-skip { background: var(--slate); }
+  .bar-err { background: #fca5a5; }
 
   /* Attack Paths Alert */
   .attack-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; }
   .attack-title { font-size: 13px; font-weight: 700; color: #fca5a5; margin-bottom: 6px; white-space: nowrap; }
   .attack-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text); line-height: 1.5; }
+  .ap-link { background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; border-radius: 4px; padding: 1px 6px; font-size: 11px; cursor: pointer; margin-left: 4px; white-space: nowrap; }
+  .ap-link:hover { background: rgba(239, 68, 68, 0.32); }
 
   /* 2x4 Module Posture Grid */
   .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 10px; }
@@ -80,7 +99,7 @@
   .mod-card:hover { border-color: var(--indigo); }
   .mod-card.active { border-color: var(--indigo); background: var(--panel-alt); }
   .mod-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .mod-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mod-name { font-size: 12px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mod-bar { height: 5px; border-radius: 999px; background: #1e293b; margin-top: 10px; overflow: hidden; }
   .mod-bar-fill { height: 100%; border-radius: 999px; }
   .fill-high { background: var(--emerald); }
@@ -88,12 +107,16 @@
   .fill-low { background: var(--crimson); }
 
   /* Toolbar & Findings Table */
-  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: nowrap; }
-  .chips { display: flex; gap: 6px; flex-wrap: nowrap; }
-  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: var(--panel); border: 1px solid var(--border); color: var(--muted); padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .chip:hover { border-color: var(--border-strong); color: var(--text); }
   .chip.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
-  .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 280px; outline: none; }
+  .toolbar-right { display: flex; align-items: center; gap: 8px; }
+  .filter-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .reset-btn { background: transparent; border: 1px solid var(--border-strong); color: var(--muted); border-radius: 6px; padding: 5px 9px; font-size: 11px; cursor: pointer; white-space: nowrap; display: none; }
+  .reset-btn:hover { color: var(--text); border-color: var(--indigo); }
+  .search { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; width: 250px; outline: none; }
   .search:focus { border-color: var(--indigo); }
 
   .table-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -102,13 +125,13 @@
   th { background: var(--panel-alt); color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
-  .col-status { width: 112px; }
+  .col-status { width: 120px; }
   .col-id { width: 148px; }
-  .col-cat { width: 88px; }
-  .col-finding { width: 18%; }
-  .col-ev { width: 23%; }
-  .col-fix { width: 23%; }
-  .col-comp { width: 168px; }
+  .col-cat { width: 100px; }
+  .col-finding { width: 16%; }
+  .col-ev { width: 20%; }
+  .col-fix { width: 19%; }
+  .col-comp { width: 162px; }
 
   .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
   .st-ok { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
@@ -118,15 +141,62 @@
   .st-skipped_privilege { background: rgba(143, 161, 190, 0.16); color: var(--muted); }
   .st-error { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
 
+  .finding-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .id-cell { font-size: 12px; color: #c7d6ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ev-text { color: #dbe4f3; line-height: 1.45; word-break: break-word; }
   .fix-box { margin-top: 6px; padding: 6px 9px; background: rgba(99, 102, 241, 0.08); border-left: 2px solid var(--indigo); border-radius: 4px; font-size: 12px; color: #b7c6e0; line-height: 1.4; }
+  .verify-row { margin-top: 5px; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .copy-btn { background: #1a2438; border: 1px solid var(--border-strong); color: #c7d6ee; border-radius: 4px; padding: 1px 6px; font-size: 10px; cursor: pointer; white-space: nowrap; }
+  .copy-btn:hover { border-color: var(--indigo); color: #fff; }
   .pill-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
   .comp-pill { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #1a2438; border: 1px solid var(--border-strong); font-size: 11px; color: #c7d6ee; white-space: nowrap; }
   .empty-row { text-align: center; color: var(--muted); padding: 28px !important; }
+
+  /* Dedicated Upgrades Section (all hardening suggestions) */
+  .upgrades-panel { background: var(--panel); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px; }
+  .upgrades-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .upgrades-head h2 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--cyan); white-space: nowrap; }
+  .upgrades-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .upg-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .upg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .upg-id { font-size: 11px; font-weight: 700; color: var(--cyan); white-space: nowrap; flex-shrink: 0; }
+  .upg-title { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .upg-fix { font-size: 12px; color: #b7c6e0; line-height: 1.4; word-break: break-word; }
+
+  /* PIN-Coded Access Gate (pin-coded-access standard) */
+  .pin-overlay { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle at 50% 35%, #111b2e 0%, #070b14 75%); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .pin-card { background: rgba(17, 24, 39, 0.94); border: 1px solid var(--border-strong); border-radius: 16px; padding: 34px 38px; width: 420px; max-width: 100%; text-align: center; box-shadow: 0 24px 64px rgba(0,0,0,0.6); }
+  .pin-title { margin: 12px 0 4px; font-size: 20px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .pin-sub { margin: 0 0 24px; font-size: 13px; color: var(--muted); }
+  .otp-row { display: flex; justify-content: center; gap: 10px; }
+  .otp-cell { width: 48px; height: 56px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: var(--text); text-align: center; font-size: 22px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; caret-color: #00c4ff; outline: none; transition: border-color .15s, background .15s, box-shadow .15s; -moz-appearance: textfield; }
+  .otp-cell::-webkit-inner-spin-button, .otp-cell::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .otp-cell:hover { border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.07); }
+  .otp-cell:focus { border-color: #00c4ff; background: rgba(0, 196, 255, 0.08); box-shadow: 0 0 0 4px rgba(0, 196, 255, 0.2); }
+  .otp-cell.filled { border-color: rgba(0, 196, 255, 0.45); background: rgba(0, 196, 255, 0.06); }
+  .otp-row.is-success .otp-cell { border-color: #00ff88; background: rgba(0, 255, 136, 0.12); color: #00ff88; box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.18); }
+  .otp-row.is-error .otp-cell { border-color: #ff6b6b; background: rgba(255, 107, 107, 0.12); color: #ff6b6b; box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.18); }
+  .otp-row.is-error { animation: otpShake 500ms ease-in-out; }
+  @keyframes otpShake { 0%, 100% { transform: translateX(0); } 15% { transform: translateX(-2px); } 30% { transform: translateX(4px); } 45% { transform: translateX(-7px); } 60% { transform: translateX(7px); } 75% { transform: translateX(-7px); } 90% { transform: translateX(4px); } 96% { transform: translateX(-2px); } }
+  @media (prefers-reduced-motion: reduce) { .otp-row.is-error { animation: none; } }
+  .otp-status { min-height: 18px; margin-top: 16px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .otp-status.is-success { color: #00ff88; }
+  .otp-status.is-error { color: #ff6b6b; }
+  .app.pin-locked { filter: blur(14px); pointer-events: none; user-select: none; }
 </style>
 </head>
 <body>
-<div class="app">
+{{if .PinHash}}
+<div id="pinGate" class="pin-overlay" data-salt="{{.PinSalt}}" data-hash="{{.PinHash}}">
+  <div class="pin-card">
+    <div class="brand-mark" style="margin:0 auto;width:44px;height:44px;font-size:16px">SD</div>
+    <h2 class="pin-title">sys-defend Access PIN</h2>
+    <p class="pin-sub">Enter 6-digit access code to unlock report for <span class="mono">{{.Host.Hostname}}</span></p>
+    <div id="pinOtpContainer"></div>
+  </div>
+</div>
+{{end}}
+<div id="appShell" class="app{{if .PinHash}} pin-locked{{end}}">
   <aside>
     <div class="brand">
       <div class="brand-mark">SD</div>
@@ -139,25 +209,34 @@
     <div>
       <div class="nav-group-title">Audit Scope</div>
       <div class="nav-list">
-        <button class="nav-item active" data-cat="all" onclick="setCategory('all')">
+        <button class="nav-item active" data-cat="all">
           <span class="nav-label">All Modules</span>
           <span class="score-chip {{scoreClass .HardeningIndex}}">{{.HardeningIndex}}</span>
         </button>
         {{range $k, $v := .CategoryScores}}
-        <button class="nav-item" data-cat="{{$k}}" onclick="setCategory('{{$k}}')">
-          <span class="nav-label">{{upper $k}}</span>
+        <button class="nav-item" data-cat="{{$k}}">
+          <span class="nav-label">{{modLabel $k}}</span>
           <span class="score-chip {{scoreClass $v}}">{{$v}}</span>
+        </button>
+        {{end}}
+        {{if gt .Summary.Suggestions 0}}
+        <button id="navUpgrades" class="nav-item" style="margin-top:6px;border-color:rgba(56,189,248,0.3)">
+          <span class="nav-label" style="color:var(--cyan)">Upgrades</span>
+          <span class="score-chip st-suggestion">{{.Summary.Suggestions}}</span>
         </button>
         {{end}}
       </div>
     </div>
 
     <div class="sidebar-footer">
-      <div class="seal-mini">
+      <div class="seal-mini {{if .Ledger}}seal-ok{{else if .LedgerError}}seal-warn{{else}}seal-muted{{end}}">
         {{if .Ledger}}
-        <strong>Ed25519 + Merkle Verified</strong><br>
+        <strong>Ed25519 + Merkle Signed</strong><br>
         Entry #{{.Ledger.Index}}<br>
         <span class="mono">{{short .Ledger.MerkleRoot 18}}</span>
+        {{else if .LedgerError}}
+        <strong>Ledger Write Failed</strong><br>
+        <span>See stderr / JSON report</span>
         {{else}}
         <strong>Ledger Disabled</strong><br>
         Run without --no-ledger to sign
@@ -175,11 +254,11 @@
         <h1>Security &amp; Compliance Audit Report</h1>
         <div class="topbar-meta">{{.Host.Hostname}} &bull; {{.Host.OSVersion}} ({{.Host.Arch}}) &bull; {{.Timestamp.Format "2006-01-02 15:04:05 UTC"}}</div>
       </div>
-      <div class="seal-badge">
+      <div class="seal-badge {{if .Ledger}}seal-ok{{else if .LedgerError}}seal-warn{{else}}seal-muted{{end}}">
         <span class="seal-dot"></span>
         <div>
-          <div class="seal-text">{{if .Ledger}}Tamper-Evident Ledger #{{.Ledger.Index}}{{else}}Offline Posture Snapshot{{end}}</div>
-          <div class="seal-sub mono">{{if .Ledger}}Root {{short .Ledger.MerkleRoot 16}}{{else}}Zero-Network Scan{{end}}</div>
+          <div class="seal-text">{{if .Ledger}}Tamper-Evident Ledger #{{.Ledger.Index}}{{else if .LedgerError}}Ledger Append Failed{{else}}Offline Posture Snapshot{{end}}</div>
+          <div class="seal-sub mono">{{if .Ledger}}Root {{short .Ledger.MerkleRoot 16}}{{else if .LedgerError}}Unsigned Report{{else}}Zero-Network Scan{{end}}</div>
         </div>
       </div>
     </header>
@@ -197,18 +276,22 @@
       </div>
       <div class="card">
         <div class="card-label">Risk Distribution</div>
-        <div class="kpi-val" style="font-size:clamp(14px,1.2vw,19px);margin-top:8px">{{.Summary.Critical}} Crit &bull; {{.Summary.Warnings}} Warn &bull; {{.Summary.Suggestions}} Sugg</div>
+        <div class="kpi-val kpi-val-sm" style="font-size:clamp(14px,1.2vw,19px)" title="{{.Summary.Critical}} Critical, {{.Summary.Warnings}} Warning, {{.Summary.Suggestions}} Suggestion, {{.Summary.Errors}} Error">{{.Summary.Critical}} Crit &bull; {{.Summary.Warnings}} Warn &bull; {{.Summary.Suggestions}} Sugg</div>
         <div class="dist-bar">
           <div class="bar-crit" style="width:{{printf "%.1f" (pct .Summary.Critical (len .Findings))}}%"></div>
+          <div class="bar-err" style="width:{{printf "%.1f" (pct .Summary.Errors (len .Findings))}}%"></div>
           <div class="bar-warn" style="width:{{printf "%.1f" (pct .Summary.Warnings (len .Findings))}}%"></div>
           <div class="bar-sugg" style="width:{{printf "%.1f" (pct .Summary.Suggestions (len .Findings))}}%"></div>
+          <div class="bar-skip" style="width:{{printf "%.1f" (pct .Summary.SkippedPrivilege (len .Findings))}}%"></div>
           <div class="bar-ok" style="width:{{printf "%.1f" (pct .Summary.OK (len .Findings))}}%"></div>
         </div>
       </div>
       <div class="card">
         <div class="card-label">Threat Intel Bundle</div>
-        <div class="kpi-val" style="font-size:clamp(15px,1.3vw,20px);margin-top:8px">{{if .Intel.Loaded}}Verified ({{.Intel.AgeDays}}d){{else}}Baseline Only{{end}}</div>
-        <div class="kpi-sub">{{if .Intel.Loaded}}{{.Intel.CVECount}} CVEs &bull; {{.Intel.KEVCount}} KEVs &bull; {{.Intel.IOCCount}} IOCs{{else}}Pass --intel for offline CVE/IOC DB{{end}}</div>
+        <div class="kpi-val kpi-val-sm {{if and .Intel.Loaded .Intel.Verified}}txt-ok{{else if .Intel.Loaded}}txt-warn{{else}}txt-muted{{end}}" style="font-size:clamp(15px,1.3vw,20px)">
+          {{if and .Intel.Loaded .Intel.Verified}}Verified ({{.Intel.AgeDays}}d){{else if .Intel.Loaded}}Unverified ({{.Intel.AgeDays}}d){{else}}Baseline Only{{end}}
+        </div>
+        <div class="kpi-sub" title="{{.Intel.Warning}}">{{if .Intel.Loaded}}{{.Intel.CVECount}} CVEs &bull; {{.Intel.KEVCount}} KEVs &bull; {{.Intel.IOCCount}} IOCs{{else}}Pass --intel + --intel-pubkey{{end}}</div>
       </div>
     </section>
 
@@ -217,7 +300,10 @@
       <div class="attack-title">Composite Attack Paths Detected ({{len .AttackPaths}})</div>
       <ul class="attack-list">
         {{range .AttackPaths}}
-        <li><strong>[{{.Severity}}] {{.Title}}</strong> — {{.Description}} <span class="mono">({{join .FindingIDs ", "}})</span></li>
+        <li>
+          <strong>[{{.Severity}}] {{.Title}}</strong> — {{.Description}}
+          {{range .FindingIDs}}<button class="ap-link mono" data-find-id="{{.}}">{{.}}</button>{{end}}
+        </li>
         {{end}}
       </ul>
     </section>
@@ -229,9 +315,9 @@
     </div>
     <section class="posture-grid">
       {{range $k, $v := .CategoryScores}}
-      <div class="mod-card" data-cat="{{$k}}" onclick="setCategory('{{$k}}')">
+      <div class="mod-card" data-cat="{{$k}}">
         <div class="mod-top">
-          <span class="mod-name">{{$k}}</span>
+          <span class="mod-name" title="{{modLabel $k}}">{{modLabel $k}}</span>
           <span class="score-chip {{scoreClass $v}}">{{$v}} / 100</span>
         </div>
         <div class="mod-bar">
@@ -241,15 +327,42 @@
       {{end}}
     </section>
 
+    {{if gt .Summary.Suggestions 0}}
+    <section id="upgradesSection" class="upgrades-panel">
+      <div class="upgrades-head">
+        <h2>Upgrades ({{.Summary.Suggestions}} Hardening Suggestions)</h2>
+        <span class="kpi-sub" style="margin:0">Actionable Lynis-parity &amp; posture upgrades across all modules</span>
+      </div>
+      <div class="upgrades-grid">
+        {{range .Findings}}{{if eq .Status "SUGGESTION"}}
+        <div class="upg-card">
+          <div class="upg-top">
+            <span class="upg-id mono">{{.ID}}</span>
+            <span class="comp-pill">{{modLabel .Category}}</span>
+          </div>
+          <div class="upg-title" title="{{.Title}}">{{.Title}}</div>
+          <div class="upg-fix">{{if .Remediation}}{{.Remediation}}{{else}}{{.Evidence}}{{end}}</div>
+        </div>
+        {{end}}{{end}}
+      </div>
+    </section>
+    {{end}}
+
     <div class="toolbar">
       <div class="chips">
-        <button class="chip active" data-st="all" onclick="setStatus('all')">All ({{len .Findings}})</button>
-        <button class="chip" data-st="CRITICAL" onclick="setStatus('CRITICAL')">Critical ({{.Summary.Critical}})</button>
-        <button class="chip" data-st="WARNING" onclick="setStatus('WARNING')">Warning ({{.Summary.Warnings}})</button>
-        <button class="chip" data-st="SUGGESTION" onclick="setStatus('SUGGESTION')">Suggestion ({{.Summary.Suggestions}})</button>
-        <button class="chip" data-st="OK" onclick="setStatus('OK')">OK ({{.Summary.OK}})</button>
+        <button class="chip active" data-st="all">All ({{len .Findings}})</button>
+        <button class="chip" data-st="CRITICAL">Critical ({{.Summary.Critical}})</button>
+        <button class="chip" data-st="WARNING">Warning ({{.Summary.Warnings}})</button>
+        <button class="chip" data-st="SUGGESTION">Suggestion ({{.Summary.Suggestions}})</button>
+        <button class="chip" data-st="SKIPPED_PRIVILEGE">Skipped ({{.Summary.SkippedPrivilege}})</button>
+        {{if gt .Summary.Errors 0}}<button class="chip" data-st="ERROR">Error ({{.Summary.Errors}})</button>{{end}}
+        <button class="chip" data-st="OK">OK ({{.Summary.OK}})</button>
       </div>
-      <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST..." oninput="applyFilters()">
+      <div class="toolbar-right">
+        <span id="filterCount" class="filter-meta">Showing {{len .Findings}} of {{len .Findings}}</span>
+        <button id="resetBtn" class="reset-btn">Reset</button>
+        <input id="searchBox" class="search" type="search" placeholder="Filter by ID, finding, CWE, NIST...">
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -270,10 +383,10 @@
         <tbody id="findingsBody">
           {{range .Findings}}
           <tr class="finding-row" data-cat="{{.Category}}" data-st="{{.Status}}">
-            <td><span class="badge st-{{lower (printf "%s" .Status)}}">{{.Status}}</span></td>
-            <td class="mono" style="font-size:12px;color:#c7d6ee;word-break:break-word">{{.ID}}</td>
-            <td style="text-transform:uppercase;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap">{{.Category}}</td>
-            <td><strong>{{.Title}}</strong></td>
+            <td><span class="badge st-{{lower (printf "%s" .Status)}}" title="{{.Status}}">{{statusLabel .Status}}</span></td>
+            <td class="mono id-cell" title="{{.ID}}">{{.ID}}</td>
+            <td style="font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="{{modLabel .Category}}">{{modLabel .Category}}</td>
+            <td><span class="finding-title" title="{{.Title}}">{{.Title}}</span></td>
             <td>
               <div class="ev-text">{{.Evidence}}</div>
               {{if .Details}}
@@ -289,7 +402,13 @@
             </td>
             <td>
               {{if and .Remediation (ne .Status "OK")}}
-              <div class="fix-box" style="margin-top:0">{{.Remediation}}</div>
+              <div class="fix-box" style="margin-top:0">
+                {{.Remediation}}
+                <div class="verify-row mono">
+                  <span>Re-verify: sys-defend verify {{.CheckID}}</span>
+                  <button class="copy-btn" data-copy="sys-defend verify {{.CheckID}}">Copy</button>
+                </div>
+              </div>
               {{else}}
               <span style="font-size:12px;color:var(--muted)">{{if eq .Status "OK"}}No action required{{else}}Review evidence{{end}}</span>
               {{end}}
@@ -323,35 +442,285 @@
 </div>
 
 <script>
-let activeCat = 'all';
-let activeStatus = 'all';
-function setCategory(cat) {
-  activeCat = (activeCat === cat && cat !== 'all') ? 'all' : cat;
+(function() {
+  let activeCat = 'all';
+  let activeStatus = 'all';
+  const rows = Array.from(document.querySelectorAll('.finding-row'));
+  const totalCount = rows.length;
+  const searchBox = document.getElementById('searchBox');
+  const filterCount = document.getElementById('filterCount');
+  const resetBtn = document.getElementById('resetBtn');
+  const emptyRow = document.getElementById('emptyRow');
+
+  function setCategory(cat) {
+    activeCat = (activeCat === cat && cat !== 'all') ? 'all' : cat;
+    document.querySelectorAll('[data-cat]').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-cat') === activeCat);
+    });
+    applyFilters();
+  }
+
+  function setStatus(st) {
+    activeStatus = st;
+    document.querySelectorAll('[data-st].chip').forEach(el => {
+      el.classList.toggle('active', el.getAttribute('data-st') === activeStatus);
+    });
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = (searchBox.value || '').toLowerCase().trim();
+    let visible = 0;
+    rows.forEach(row => {
+      const matchCat = activeCat === 'all' || row.getAttribute('data-cat') === activeCat;
+      const matchSt = activeStatus === 'all' || row.getAttribute('data-st') === activeStatus;
+      const matchQ = !q || row.textContent.toLowerCase().includes(q);
+      const show = matchCat && matchSt && matchQ;
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    emptyRow.style.display = visible === 0 ? '' : 'none';
+    filterCount.textContent = 'Showing ' + visible + ' of ' + totalCount;
+    const isFiltered = activeCat !== 'all' || activeStatus !== 'all' || q !== '';
+    resetBtn.style.display = isFiltered ? 'inline-block' : 'none';
+  }
+
   document.querySelectorAll('[data-cat]').forEach(el => {
-    el.classList.toggle('active', el.getAttribute('data-cat') === activeCat);
+    el.addEventListener('click', () => setCategory(el.getAttribute('data-cat')));
   });
-  applyFilters();
-}
-function setStatus(st) {
-  activeStatus = st;
   document.querySelectorAll('[data-st].chip').forEach(el => {
-    el.classList.toggle('active', el.getAttribute('data-st') === activeStatus);
+    el.addEventListener('click', () => setStatus(el.getAttribute('data-st')));
   });
-  applyFilters();
-}
-function applyFilters() {
-  const q = (document.getElementById('searchBox').value || '').toLowerCase().trim();
-  let visible = 0;
-  document.querySelectorAll('.finding-row').forEach(row => {
-    const matchCat = activeCat === 'all' || row.getAttribute('data-cat') === activeCat;
-    const matchSt = activeStatus === 'all' || row.getAttribute('data-st') === activeStatus;
-    const matchQ = !q || row.textContent.toLowerCase().includes(q);
-    const show = matchCat && matchSt && matchQ;
-    row.style.display = show ? '' : 'none';
-    if (show) visible++;
+  document.querySelectorAll('[data-find-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      activeCat = 'all';
+      activeStatus = 'all';
+      document.querySelectorAll('[data-cat]').forEach(n => n.classList.toggle('active', n.getAttribute('data-cat') === 'all'));
+      document.querySelectorAll('[data-st].chip').forEach(n => n.classList.toggle('active', n.getAttribute('data-st') === 'all'));
+      searchBox.value = el.getAttribute('data-find-id');
+      applyFilters();
+    });
   });
-  document.getElementById('emptyRow').style.display = visible === 0 ? '' : 'none';
-}
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const text = btn.getAttribute('data-copy');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+        });
+      }
+    });
+  });
+  const navUpgrades = document.getElementById('navUpgrades');
+  if (navUpgrades) {
+    navUpgrades.addEventListener('click', () => {
+      const sec = document.getElementById('upgradesSection');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+  searchBox.addEventListener('input', applyFilters);
+  resetBtn.addEventListener('click', () => {
+    searchBox.value = '';
+    setCategory('all');
+    setStatus('all');
+  });
+
+  // PIN-Coded Access Gate (pin-coded-access standard; zero hardcoded PINs)
+  function sha256Fallback(ascii) {
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+    const maxWord = Math.pow(2, 32);
+    let result = '';
+    const words = [];
+    const bitLen = ascii.length * 8;
+    const hash = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const k = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) words[i >> 2] |= ascii.charCodeAt(i) << ((3 - i) % 4) * 8;
+    words[words.length] = (bitLen / maxWord) | 0;
+    words[words.length] = bitLen;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((t1 + t2) | 0);
+        hash[4] = (hash[4] + t1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j >= 0; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  async function sha256Hex(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256Fallback(str);
+  }
+
+  function createOtpInput(container, opts) {
+    const length = (opts && opts.length) || 6;
+    const row = document.createElement('div');
+    row.className = 'otp-row';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'One-time verification code');
+    const status = document.createElement('div');
+    status.className = 'otp-status';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+
+    const cells = [];
+    for (let i = 0; i < length; i++) {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.maxLength = 1;
+      inp.autocomplete = 'one-time-code';
+      inp.className = 'otp-cell';
+      inp.setAttribute('aria-label', 'Digit ' + (i + 1));
+      cells.push(inp);
+      row.appendChild(inp);
+    }
+    container.appendChild(row);
+    container.appendChild(status);
+
+    function syncFilled() {
+      cells.forEach(c => c.classList.toggle('filled', c.value !== ''));
+    }
+    function getValue() { return cells.map(c => c.value).join(''); }
+    function clearState() {
+      row.classList.remove('is-success', 'is-error');
+      status.classList.remove('is-success', 'is-error');
+      status.textContent = '';
+    }
+    function setSuccess(msg) {
+      clearState();
+      row.classList.add('is-success');
+      status.classList.add('is-success');
+      status.textContent = msg || 'Verified';
+      cells.forEach(c => { c.readOnly = true; });
+    }
+    function setError(msg) {
+      clearState();
+      void row.offsetWidth;
+      row.classList.add('is-error');
+      status.classList.add('is-error');
+      status.textContent = msg || 'Invalid code, try again';
+    }
+    function setValue(str) {
+      const digits = String(str || '').replace(/\D/g, '').slice(0, length);
+      cells.forEach((c, idx) => { c.value = digits[idx] || ''; });
+      syncFilled();
+    }
+    function clear() {
+      cells.forEach(c => { c.value = ''; c.readOnly = false; });
+      clearState();
+      syncFilled();
+      cells[0].focus();
+    }
+    async function triggerComplete() {
+      const code = getValue();
+      if (code.length < length) return;
+      if (opts && opts.onComplete) opts.onComplete(code);
+      if (opts && opts.validate) {
+        const ok = await opts.validate(code);
+        if (ok) setSuccess('Verified');
+        else setError('Invalid code, try again');
+      }
+    }
+
+    cells.forEach((cell, idx) => {
+      cell.addEventListener('focus', () => cell.select());
+      cell.addEventListener('input', () => {
+        clearState();
+        const digit = (cell.value || '').replace(/\D/g, '').slice(0, 1);
+        cell.value = digit;
+        syncFilled();
+        if (opts && opts.onChange) opts.onChange(getValue());
+        if (digit) {
+          const nextEmpty = cells.findIndex((c, j) => j > idx && !c.value);
+          if (nextEmpty >= 0) cells[nextEmpty].focus();
+          else if (idx + 1 < length) cells[idx + 1].focus();
+          triggerComplete();
+        }
+      });
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); if (idx > 0) cells[idx - 1].focus(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); if (idx + 1 < length) cells[idx + 1].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); cells[0].focus(); }
+        else if (e.key === 'End') {
+          e.preventDefault();
+          let last = length - 1;
+          for (let j = length - 1; j >= 0; j--) { if (cells[j].value) { last = j; break; } }
+          cells[last].focus();
+        } else if (e.key === 'Delete') {
+          e.preventDefault(); cell.value = ''; clearState(); syncFilled();
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          clearState();
+          if (cell.value) { cell.value = ''; syncFilled(); }
+          else if (idx > 0) { cells[idx - 1].value = ''; syncFilled(); cells[idx - 1].focus(); }
+          if (opts && opts.onChange) opts.onChange(getValue());
+        }
+      });
+      cell.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+        const digits = text.replace(/\D/g, '').slice(0, length);
+        if (!digits) return;
+        clearState();
+        let pos = idx;
+        for (const ch of digits) {
+          if (pos >= length) break;
+          cells[pos].value = ch;
+          pos++;
+        }
+        syncFilled();
+        cells[Math.min(pos, length - 1)].focus();
+        if (opts && opts.onChange) opts.onChange(getValue());
+        triggerComplete();
+      });
+    });
+
+    return { getValue, setValue, clear, focus: () => cells[0].focus(), setError, setSuccess, reset: clear };
+  }
+
+  const pinGate = document.getElementById('pinGate');
+  if (pinGate) {
+    const salt = pinGate.getAttribute('data-salt') || '';
+    const expectedHash = (pinGate.getAttribute('data-hash') || '').toLowerCase();
+    const ctrl = createOtpInput(document.getElementById('pinOtpContainer'), {
+      length: 6,
+      validate: async (code) => {
+        const digest = await sha256Hex(salt + ':' + code);
+        if (digest === expectedHash) {
+          setTimeout(() => {
+            pinGate.remove();
+            document.getElementById('appShell').classList.remove('pin-locked');
+          }, 420);
+          return true;
+        }
+        return false;
+      }
+    });
+    ctrl.focus();
+  }
+})();
 </script>
 </body>
 </html>

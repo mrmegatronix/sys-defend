@@ -9,18 +9,22 @@ import (
 	"encoding/csv"
 	"fmt"
 	"os"
-	"os/exec"
 	"os/user"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/mrmegatronix/sys-defend/internal/engine"
+	"github.com/mrmegatronix/sys-defend/internal/safeexec"
 )
+
+var reWinKB = regexp.MustCompile(`(?i)\bKB\d{6,8}\b`)
 
 func detectPrivilege() engine.PrivilegeLevel {
 	tok := windows.GetCurrentProcessToken()
@@ -49,11 +53,34 @@ func collectOS(ctx context.Context) *HostFacts {
 		osVer = fmt.Sprintf("%s (Build %s.%s)", prodName, build, ubr)
 	}
 
-	procs := collectWindowsProcesses(ctx)
+	var (
+		wg         sync.WaitGroup
+		pkgs       []Package
+		hotfixes   []string
+		procs      []ProcessInfo
+		fwProfiles []FirewallProfile
+	)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		pkgs, hotfixes = collectWindowsPackagesAndHotfixes()
+	}()
+	go func() {
+		defer wg.Done()
+		procs = collectWindowsProcesses(ctx)
+	}()
+	go func() {
+		defer wg.Done()
+		fwProfiles = collectWindowsFirewallProfiles()
+	}()
+	wg.Wait()
+
 	procMap := make(map[int]ProcessInfo, len(procs))
 	for _, p := range procs {
 		procMap[p.PID] = p
 	}
+	listeners := collectWindowsListeners(ctx, procMap)
 
 	return &HostFacts{
 		Host: engine.HostSummary{
@@ -68,10 +95,11 @@ func collectOS(ctx context.Context) *HostFacts {
 		Privilege:        detectPrivilege(),
 		WindowsBuild:     build,
 		WindowsUBR:       ubr,
-		Packages:         collectWindowsPackages(),
+		Hotfixes:         hotfixes,
+		Packages:         pkgs,
 		Processes:        procs,
-		Listeners:        collectWindowsListeners(ctx, procMap),
-		FirewallProfiles: collectWindowsFirewallProfiles(),
+		Listeners:        listeners,
+		FirewallProfiles: fwProfiles,
 		CollectedAt:      time.Now().UTC(),
 	}
 }
@@ -102,7 +130,7 @@ func readWindowsVersion() (product, displayVer, build, ubr string) {
 	return
 }
 
-func collectWindowsPackages() []Package {
+func collectWindowsPackagesAndHotfixes() ([]Package, []string) {
 	type regRoot struct {
 		root registry.Key
 		path string
@@ -115,7 +143,10 @@ func collectWindowsPackages() []Package {
 	}
 
 	seen := map[string]bool{}
+	seenKB := map[string]bool{}
 	var pkgs []Package
+	var hotfixes []string
+
 	for _, r := range roots {
 		k, err := registry.OpenKey(r.root, r.path, registry.ENUMERATE_SUB_KEYS)
 		if err != nil {
@@ -127,6 +158,13 @@ func collectWindowsPackages() []Package {
 			continue
 		}
 		for _, sub := range subkeys {
+			if kb := reWinKB.FindString(sub); kb != "" {
+				kbUp := strings.ToUpper(kb)
+				if !seenKB[kbUp] {
+					seenKB[kbUp] = true
+					hotfixes = append(hotfixes, kbUp)
+				}
+			}
 			sk, err := registry.OpenKey(r.root, r.path+`\`+sub, registry.QUERY_VALUE)
 			if err != nil {
 				continue
@@ -136,6 +174,13 @@ func collectWindowsPackages() []Package {
 			sk.Close()
 			if err1 != nil || strings.TrimSpace(name) == "" {
 				continue
+			}
+			if kb := reWinKB.FindString(name); kb != "" {
+				kbUp := strings.ToUpper(kb)
+				if !seenKB[kbUp] {
+					seenKB[kbUp] = true
+					hotfixes = append(hotfixes, kbUp)
+				}
 			}
 			key := strings.ToLower(name) + "@" + ver
 			if seen[key] {
@@ -152,17 +197,15 @@ func collectWindowsPackages() []Package {
 			})
 		}
 	}
-	return pkgs
+	return pkgs, hotfixes
 }
 
 func collectWindowsProcesses(ctx context.Context) []ProcessInfo {
-	cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(cctx, "tasklist", "/FO", "CSV", "/NH").Output()
+	res, err := safeexec.Run(ctx, 5*time.Second, "tasklist", "/FO", "CSV", "/NH")
 	if err != nil {
 		return nil
 	}
-	r := csv.NewReader(bytes.NewReader(out))
+	r := csv.NewReader(bytes.NewReader(res.Stdout))
 	rows, err := r.ReadAll()
 	if err != nil {
 		return nil
@@ -185,15 +228,14 @@ func collectWindowsProcesses(ctx context.Context) []ProcessInfo {
 }
 
 func collectWindowsListeners(ctx context.Context, procMap map[int]ProcessInfo) []Listener {
-	cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(cctx, "netstat", "-ano").Output()
+	res, err := safeexec.Run(ctx, 5*time.Second, "netstat", "-ano")
 	if err != nil {
 		return nil
 	}
 	var listeners []Listener
 	seen := map[string]bool{}
-	sc := bufio.NewScanner(bytes.NewReader(out))
+	sc := bufio.NewScanner(bytes.NewReader(res.Stdout))
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
 		fields := strings.Fields(sc.Text())
 		if len(fields) < 4 {
@@ -205,7 +247,13 @@ func collectWindowsListeners(ctx context.Context, procMap map[int]ProcessInfo) [
 		}
 		var localAddr, pidStr string
 		if proto == "tcp" {
-			if len(fields) < 5 || !strings.EqualFold(fields[3], "LISTENING") {
+			// Locale-safe listening check: foreign address is 0.0.0.0:0 or [::]:0 or *:* when listening.
+			if len(fields) < 5 {
+				continue
+			}
+			foreign := fields[2]
+			isListening := strings.EqualFold(fields[3], "LISTENING") || foreign == "0.0.0.0:0" || foreign == "[::]:0" || foreign == "*:*"
+			if !isListening {
 				continue
 			}
 			localAddr = fields[1]
@@ -244,48 +292,61 @@ func collectWindowsListeners(ctx context.Context, procMap map[int]ProcessInfo) [
 
 func collectWindowsFirewallProfiles() []FirewallProfile {
 	profiles := []struct {
-		name string
-		path string
+		name    string
+		path    string
+		gpoPath string
 	}{
-		{"Domain", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile`},
-		{"Private", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile`},
-		{"Public", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile`},
+		{"Domain", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile`, `SOFTWARE\Policies\Microsoft\WindowsFirewall\DomainProfile`},
+		{"Private", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile`, `SOFTWARE\Policies\Microsoft\WindowsFirewall\PrivateProfile`},
+		{"Public", `SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile`, `SOFTWARE\Policies\Microsoft\WindowsFirewall\PublicProfile`},
 	}
 
 	var out []FirewallProfile
 	for _, p := range profiles {
+		// Fail closed on registry read failure (Enabled: false, DefaultInbound: unknown).
 		fp := FirewallProfile{
 			Name:            p.name,
 			Engine:          "windows-defender-firewall",
-			Enabled:         true,
-			DefaultInbound:  "block",
-			DefaultOutbound: "allow",
+			Enabled:         false,
+			DefaultInbound:  "unknown",
+			DefaultOutbound: "unknown",
 		}
-		k, err := registry.OpenKey(registry.LOCAL_MACHINE, p.path, registry.QUERY_VALUE)
-		if err != nil {
-			fp.DefaultInbound = "unknown"
-			fp.DefaultOutbound = "unknown"
-			out = append(out, fp)
-			continue
+		applyKey := func(regPath string) bool {
+			k, err := registry.OpenKey(registry.LOCAL_MACHINE, regPath, registry.QUERY_VALUE)
+			if err != nil {
+				return false
+			}
+			defer k.Close()
+			if v, _, err := k.GetIntegerValue("EnableFirewall"); err == nil {
+				fp.Enabled = (v != 0)
+			}
+			if v, _, err := k.GetIntegerValue("DefaultInboundAction"); err == nil {
+				if v == 0 {
+					fp.DefaultInbound = "allow"
+				} else {
+					fp.DefaultInbound = "block"
+				}
+			}
+			if v, _, err := k.GetIntegerValue("DefaultOutboundAction"); err == nil {
+				if v == 1 {
+					fp.DefaultOutbound = "block"
+				} else {
+					fp.DefaultOutbound = "allow"
+				}
+			}
+			return true
 		}
-		if v, _, err := k.GetIntegerValue("EnableFirewall"); err == nil {
-			fp.Enabled = (v != 0)
-		}
-		if v, _, err := k.GetIntegerValue("DefaultInboundAction"); err == nil {
-			if v == 0 {
-				fp.DefaultInbound = "allow"
-			} else {
+
+		if applyKey(p.path) {
+			if fp.DefaultInbound == "unknown" {
 				fp.DefaultInbound = "block"
 			}
-		}
-		if v, _, err := k.GetIntegerValue("DefaultOutboundAction"); err == nil {
-			if v == 1 {
-				fp.DefaultOutbound = "block"
-			} else {
+			if fp.DefaultOutbound == "unknown" {
 				fp.DefaultOutbound = "allow"
 			}
 		}
-		k.Close()
+		// GPO policy overrides local profile settings when present.
+		applyKey(p.gpoPath)
 		out = append(out, fp)
 	}
 	return out

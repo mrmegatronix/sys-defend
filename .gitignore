@@ -4,9 +4,14 @@ out/
 *.exe
 *.bak
 
-# Local keys, ledgers, and machine-specific reports
+# Local keys, ledgers, PINs, API keys, and machine-specific reports
 *.key
 *.pem
+.env
+.env.*
+.pin
+*.pin
+pin.txt
 audit_chain.jsonl
 .sys-defend/
 /report.html

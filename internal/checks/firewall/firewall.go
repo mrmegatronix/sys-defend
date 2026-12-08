@@ -29,6 +29,19 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 
 	var findings []engine.Finding
 	if len(hf.FirewallProfiles) == 0 {
+		if hf.FirewallPermissionDenied {
+			return []engine.Finding{{
+				ID:          "FW-SKIPPED-PRIV",
+				CheckID:     "FW-001",
+				Category:    "firewall",
+				Title:       "Host Firewall Inspection Requires Elevated Privileges",
+				Status:      engine.StatusSkippedPrivilege,
+				Severity:    engine.SeverityInfo,
+				Evidence:    "Firewall management tools (ufw/firewalld/nft/iptables) returned permission denied under unprivileged execution.",
+				Remediation: "Re-run sys-defend with sudo/root privileges to audit active host firewall policies.",
+				Compliance:  engine.ComplianceTags{CIS: []string{"CIS-4.4"}, NIST: []string{"SC-7"}},
+			}}
+		}
 		return []engine.Finding{{
 			ID:           "FW-NONE",
 			CheckID:      "FW-001",
@@ -36,7 +49,7 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 			Title:        "No Active Host Firewall Detected",
 			Status:       engine.StatusCritical,
 			Severity:     engine.SeverityHigh,
-			Evidence:     "No enabled host firewall profile (Windows Firewall, ufw, firewalld, nftables) was detected.",
+			Evidence:     "No enabled host firewall profile (Windows Firewall, ufw, firewalld, nftables, iptables) was detected.",
 			Remediation:  "Enable and configure a default-deny inbound host firewall.",
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-284"}, CIS: []string{"CIS-4.4"}, NIST: []string{"SC-7"}},
 			ScorePenalty: 15,
@@ -54,7 +67,18 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 		}
 	}
 
+	exposedCount := 0
+	for _, l := range hf.Listeners {
+		if l.Exposed {
+			exposedCount++
+		}
+	}
+
 	if len(disabledProfiles) > 0 {
+		ev := fmt.Sprintf("Disabled firewall profile(s): %s.", strings.Join(disabledProfiles, ", "))
+		if exposedCount > 0 {
+			ev += fmt.Sprintf(" (%d externally bound listening socket(s) unprotected).", exposedCount)
+		}
 		findings = append(findings, engine.Finding{
 			ID:           "FW-DISABLED",
 			CheckID:      "FW-001",
@@ -62,7 +86,7 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 			Title:        "Host Firewall Profile Disabled",
 			Status:       engine.StatusCritical,
 			Severity:     engine.SeverityHigh,
-			Evidence:     fmt.Sprintf("Disabled firewall profile(s): %s.", strings.Join(disabledProfiles, ", ")),
+			Evidence:     ev,
 			Remediation:  "Enable all host firewall profiles (Domain, Private, Public on Windows; ufw/firewalld/nftables on Linux).",
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-284"}, CIS: []string{"CIS-4.4"}, NIST: []string{"SC-7"}},
 			ScorePenalty: 15,
@@ -70,6 +94,10 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 	}
 
 	if len(allowInbound) > 0 {
+		ev := fmt.Sprintf("Default inbound policy is ALLOW on profile(s): %s.", strings.Join(allowInbound, ", "))
+		if exposedCount > 0 {
+			ev += fmt.Sprintf(" (%d externally bound listening socket(s) exposed).", exposedCount)
+		}
 		findings = append(findings, engine.Finding{
 			ID:           "FW-DEFAULT-ALLOW",
 			CheckID:      "FW-001",
@@ -77,31 +105,9 @@ func (c *FirewallCheck) Run(_ context.Context, sc *engine.ScanContext) []engine.
 			Title:        "Firewall Default Inbound Action Set to Allow",
 			Status:       engine.StatusWarning,
 			Severity:     engine.SeverityHigh,
-			Evidence:     fmt.Sprintf("Default inbound policy is ALLOW on profile(s): %s.", strings.Join(allowInbound, ", ")),
+			Evidence:     ev,
 			Remediation:  "Set default inbound action to BLOCK/DENY and allow only explicitly required ports.",
 			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-284"}, CIS: []string{"CIS-4.4"}, NIST: []string{"SC-7"}},
-			ScorePenalty: 10,
-		})
-	}
-
-	// White-box reachability simulation: exposed sockets when firewall has weak/disabled profiles
-	exposedCount := 0
-	for _, l := range hf.Listeners {
-		if l.Exposed {
-			exposedCount++
-		}
-	}
-	if exposedCount > 0 && (len(disabledProfiles) > 0 || len(allowInbound) > 0) {
-		findings = append(findings, engine.Finding{
-			ID:           "FW-SIM-EXPOSED",
-			CheckID:      "FW-001",
-			Category:     "firewall",
-			Title:        "White-Box Reachability: Exposed Sockets Unprotected by Firewall",
-			Status:       engine.StatusCritical,
-			Severity:     engine.SeverityCritical,
-			Evidence:     fmt.Sprintf("%d externally bound listening socket(s) are reachable due to disabled/allow-all firewall profile(s).", exposedCount),
-			Remediation:  "Enable default-deny inbound firewall rules and bind local-only services to 127.0.0.1.",
-			Compliance:   engine.ComplianceTags{CWE: []string{"CWE-284"}, OWASP: []string{"A05:SecurityMisconfiguration"}, CIS: []string{"CIS-4.4"}, NIST: []string{"SC-7"}},
 			ScorePenalty: 10,
 		})
 	}

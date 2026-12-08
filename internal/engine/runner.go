@@ -75,9 +75,12 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		applicable = append(applicable, chk)
 	}
 
-	maxWorkers := runtime.NumCPU() / 2
-	if maxWorkers < 2 {
-		maxWorkers = 2
+	maxWorkers := sc.Options.Workers
+	if maxWorkers <= 0 {
+		maxWorkers = runtime.NumCPU() / 2
+		if maxWorkers < 2 {
+			maxWorkers = 2
+		}
 	}
 	sem := make(chan struct{}, maxWorkers)
 
@@ -85,6 +88,7 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		mu              sync.Mutex
 		wg              sync.WaitGroup
 		findings        []Finding
+		metrics         []CheckResultMeta
 		executedCount   int
 		completedCount  int
 		skippedPriv     int
@@ -93,6 +97,8 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 	)
 	totalApplicable := len(applicable)
 
+	// Pre-partition privilege-skipped checks before spawning goroutines to avoid any slice race.
+	var toRun []Check
 	for _, chk := range applicable {
 		categoryPresent[chk.Category()] = true
 		if privilegeRank(sc.Privilege) < privilegeRank(chk.RequiredPrivilege()) {
@@ -108,16 +114,47 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 				Remediation: "Re-run sys-defend with elevated Administrator/root privileges for full coverage.",
 				Timestamp:   time.Now().UTC(),
 			})
+			metrics = append(metrics, CheckResultMeta{
+				ID:       chk.ID(),
+				Category: chk.Category(),
+				Status:   StatusSkippedPrivilege,
+			})
 			continue
 		}
+		toRun = append(toRun, chk)
+	}
 
+	for _, chk := range toRun {
 		executedCount++
 		wg.Add(1)
 		go func(c Check) {
 			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
+			select {
+			case sem <- struct{}{}:
+				defer func() { <-sem }()
+			case <-ctx.Done():
+				mu.Lock()
+				findings = append(findings, Finding{
+					ID:        c.ID() + "-CANCELED",
+					CheckID:   c.ID(),
+					Category:  c.Category(),
+					Title:     c.Name() + " (Canceled)",
+					Status:    StatusError,
+					Severity:  SeverityMedium,
+					Evidence:  fmt.Sprintf("Check canceled before execution: %v", ctx.Err()),
+					Timestamp: time.Now().UTC(),
+				})
+				metrics = append(metrics, CheckResultMeta{
+					ID:       c.ID(),
+					Category: c.Category(),
+					Status:   StatusError,
+					Error:    ctx.Err().Error(),
+				})
+				mu.Unlock()
+				return
+			}
 
+			chkStart := time.Now()
 			timeout := c.Timeout()
 			if timeout <= 0 {
 				timeout = 15 * time.Second
@@ -125,8 +162,56 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 			cctx, cancel := context.WithTimeout(ctx, timeout)
 			defer cancel()
 
-			res := c.Run(cctx, sc)
+			var res []Finding
+			var panicErr string
+			func() {
+				defer func() {
+					if rec := recover(); rec != nil {
+						panicErr = fmt.Sprintf("check panic recovered: %v", rec)
+					}
+				}()
+				res = c.Run(cctx, sc)
+			}()
+
 			now := time.Now().UTC()
+			if panicErr != "" {
+				res = append(res, Finding{
+					ID:        c.ID() + "-PANIC",
+					CheckID:   c.ID(),
+					Category:  c.Category(),
+					Title:     c.Name() + " (Internal Panic)",
+					Status:    StatusError,
+					Severity:  SeverityHigh,
+					Evidence:  panicErr,
+					Timestamp: now,
+				})
+			}
+
+			hasErrFinding := false
+			for _, f := range res {
+				if f.Status == StatusError {
+					hasErrFinding = true
+					break
+				}
+			}
+			if cctx.Err() != nil && !hasErrFinding {
+				res = append(res, Finding{
+					ID:        c.ID() + "-TIMEOUT",
+					CheckID:   c.ID(),
+					Category:  c.Category(),
+					Title:     c.Name() + " (Timed Out / Canceled)",
+					Status:    StatusError,
+					Severity:  SeverityMedium,
+					Evidence:  fmt.Sprintf("Check did not complete within %s: %v", timeout, cctx.Err()),
+					Timestamp: now,
+				})
+			}
+
+			worst := StatusOK
+			errMsg := panicErr
+			if errMsg == "" && cctx.Err() != nil {
+				errMsg = cctx.Err().Error()
+			}
 
 			mu.Lock()
 			for _, f := range res {
@@ -143,11 +228,21 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 					f.ID = c.ID()
 				}
 				EnrichFinding(&f, host)
+				if statusRank(f.Status) > statusRank(worst) {
+					worst = f.Status
+				}
 				findings = append(findings, f)
 				if f.ScorePenalty > 0 {
 					categoryPenalty[f.Category] += f.ScorePenalty
 				}
 			}
+			metrics = append(metrics, CheckResultMeta{
+				ID:         c.ID(),
+				Category:   c.Category(),
+				DurationMs: time.Since(chkStart).Milliseconds(),
+				Status:     worst,
+				Error:      errMsg,
+			})
 			completedCount++
 			doneNow := completedCount + skippedPriv
 			mu.Unlock()
@@ -163,7 +258,19 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		if findings[i].Category != findings[j].Category {
 			return findings[i].Category < findings[j].Category
 		}
-		return findings[i].ID < findings[j].ID
+		if findings[i].ID != findings[j].ID {
+			return findings[i].ID < findings[j].ID
+		}
+		if findings[i].AssetRef != findings[j].AssetRef {
+			return findings[i].AssetRef < findings[j].AssetRef
+		}
+		if findings[i].Title != findings[j].Title {
+			return findings[i].Title < findings[j].Title
+		}
+		return findings[i].Evidence < findings[j].Evidence
+	})
+	sort.Slice(metrics, func(i, j int) bool {
+		return metrics[i].ID < metrics[j].ID
 	})
 
 	summary := SummaryCounts{
@@ -172,7 +279,6 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		SkippedPrivilege: skippedPriv,
 	}
 
-	totalPenalty := 0
 	for _, f := range findings {
 		switch f.Status {
 		case StatusOK:
@@ -185,9 +291,11 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 			summary.Critical++
 		case StatusError:
 			summary.Errors++
-		}
-		if f.ScorePenalty > 0 {
-			totalPenalty += f.ScorePenalty
+		case StatusSkippedPrivilege:
+			// Also count check-emitted skipped-privilege findings (e.g. unprivileged Linux firewall)
+			if f.ID != f.CheckID {
+				summary.SkippedPrivilege++
+			}
 		}
 	}
 
@@ -197,20 +305,23 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 	}
 
 	catScores := make(map[string]int, len(categoryPresent))
+	sumCatScores := 0
 	for cat := range categoryPresent {
 		score := 100 - categoryPenalty[cat]
 		if score < 0 {
 			score = 0
 		}
 		catScores[cat] = score
+		sumCatScores += score
 	}
 
-	hardening := 100 - totalPenalty
-	if hardening < 0 {
-		hardening = 0
-	}
-	if executedCount == 0 {
-		hardening = 0
+	hardening := 0
+	if executedCount > 0 && len(catScores) > 0 {
+		hardening = sumCatScores / len(catScores)
+		// Apply critical-finding posture cap so unresolved criticals cannot hide behind other green modules.
+		if summary.Critical > 0 && hardening > 75 {
+			hardening = 75
+		}
 	}
 
 	paths := correlateAttackPaths(findings)
@@ -229,6 +340,24 @@ func (r *Runner) Execute(ctx context.Context, host HostSummary, sc *ScanContext,
 		Summary:        summary,
 		AttackPaths:    paths,
 		Findings:       findings,
+		CheckMetrics:   metrics,
+	}
+}
+
+func statusRank(s Status) int {
+	switch s {
+	case StatusCritical:
+		return 5
+	case StatusError:
+		return 4
+	case StatusWarning:
+		return 3
+	case StatusSuggestion:
+		return 2
+	case StatusSkippedPrivilege:
+		return 1
+	default:
+		return 0
 	}
 }
 
@@ -240,7 +369,10 @@ func correlateAttackPaths(findings []Finding) []AttackPath {
 		}
 		switch f.Category {
 		case "network":
-			exposedNet = append(exposedNet, f.ID)
+			// Only treat actual exposed listening ports as network-reachable surface (not sysctl hardening warnings).
+			if f.ID == "NET-RISKY-PORTS" || strings.HasPrefix(f.ID, "NET-EXPOSED") {
+				exposedNet = append(exposedNet, f.ID)
+			}
 		case "firewall":
 			weakFW = append(weakFW, f.ID)
 		case "cve", "exploits":
