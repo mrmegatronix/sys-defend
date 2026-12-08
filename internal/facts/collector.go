@@ -2,7 +2,7 @@ package facts
 
 import (
 	"context"
-	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -29,8 +29,10 @@ type Listener struct {
 
 type ProcessInfo struct {
 	PID     int    `json:"pid"`
+	PPID    int    `json:"ppid,omitempty"`
 	Name    string `json:"name"`
 	ExePath string `json:"exe_path,omitempty"`
+	Cmdline string `json:"cmdline,omitempty"`
 	User    string `json:"user,omitempty"`
 }
 
@@ -61,21 +63,25 @@ type HostFacts struct {
 	Packages         []Package             `json:"packages"`
 	Listeners        []Listener            `json:"listeners"`
 	Processes        []ProcessInfo         `json:"processes"`
-	FirewallProfiles []FirewallProfile     `json:"firewall_profiles"`
-	FirewallRules    []FirewallRule        `json:"firewall_rules,omitempty"`
-	CollectedAt      time.Time             `json:"collected_at"`
+	FirewallProfiles         []FirewallProfile     `json:"firewall_profiles"`
+	FirewallRules            []FirewallRule        `json:"firewall_rules,omitempty"`
+	FirewallPermissionDenied bool                  `json:"firewall_permission_denied,omitempty"`
+	CollectedAt              time.Time             `json:"collected_at"`
 }
 
 func IsExposedAddress(addr string) bool {
 	a := strings.Trim(strings.TrimSpace(addr), "[]")
+	if idx := strings.IndexByte(a, '%'); idx >= 0 {
+		a = a[:idx]
+	}
 	if a == "" || a == "0.0.0.0" || a == "::" || a == "*" {
 		return true
 	}
 	if strings.HasPrefix(a, "127.") || a == "::1" || strings.EqualFold(a, "localhost") {
 		return false
 	}
-	ip := net.ParseIP(a)
-	if ip == nil {
+	ip, err := netip.ParseAddr(a)
+	if err != nil {
 		return false
 	}
 	return !ip.IsLoopback()
