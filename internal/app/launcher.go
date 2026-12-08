@@ -103,6 +103,7 @@ func Run(opts Options) error {
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
 
+	winStart := time.Now()
 	winDone := make(chan error, 1)
 	if !opts.NoBrowser {
 		go func() {
@@ -110,16 +111,27 @@ func Run(opts Options) error {
 		}()
 	}
 
-	select {
-	case <-sigCh:
-	case err := <-errCh:
-		if err != nil {
-			return err
+	for {
+		select {
+		case <-sigCh:
+			goto shutdown
+		case err := <-errCh:
+			if err != nil {
+				return err
+			}
+			goto shutdown
+		case <-winDone:
+			// If browser returned immediately (<3s), it handed off the window to an existing
+			// browser process — keep the local server alive until SIGINT/SIGTERM.
+			if time.Since(winStart) < 3*time.Second {
+				winDone = nil
+				continue
+			}
+			goto shutdown
 		}
-	case <-winDone:
-		// App window closed — shut down background server cleanly.
 	}
 
+shutdown:
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	_ = httpSrv.Shutdown(ctx)
