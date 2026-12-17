@@ -20,3 +20,8 @@ audit_chain.jsonl
 
 # Stitch raw previews (keep source templates in internal/report)
 design/
+
+# Local scan outputs & agent handoff queue
+scans/
+agent_queue/
+/report.html*
