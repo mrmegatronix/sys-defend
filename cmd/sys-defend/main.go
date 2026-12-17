@@ -274,8 +274,21 @@ func runScan(args []string) int {
 	if stateDir == "" {
 		stateDir = ledger.DefaultDir()
 	}
-	store := intel.LoadWithOptions(*intelPath, intel.LoadOptions{
-		PubKeyHex:       *intelPubKey,
+	resolvedIntel := strings.TrimSpace(*intelPath)
+	resolvedPubKey := strings.TrimSpace(*intelPubKey)
+	if resolvedIntel == "" {
+		defBundle := filepath.Join(stateDir, "intel_bundle.json")
+		if _, err := os.Stat(defBundle); err == nil {
+			resolvedIntel = defBundle
+			if resolvedPubKey == "" {
+				if kb, kerr := os.ReadFile(filepath.Join(stateDir, "intel_pubkey.txt")); kerr == nil {
+					resolvedPubKey = strings.TrimSpace(string(kb))
+				}
+			}
+		}
+	}
+	store := intel.LoadWithOptions(resolvedIntel, intel.LoadOptions{
+		PubKeyHex:       resolvedPubKey,
 		AllowUnverified: *allowUnverified,
 		StatePath:       filepath.Join(stateDir, "intel_state.json"),
 	})
@@ -561,10 +574,127 @@ func runDB(args []string) int {
 			destPath, store.Meta.CVECount, store.Meta.KEVCount, store.Meta.IOCCount)
 		return 0
 
+	case "import-kev":
+		fs := flag.NewFlagSet("db import-kev", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		destDir := fs.String("dir", "", "Destination directory (default ~/.sys-defend)")
+		if err := fs.Parse(args[1:]); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				return 0
+			}
+			return 1
+		}
+		if fs.NArg() != 1 {
+			fmt.Fprintln(os.Stderr, "usage: sys-defend db import-kev [--dir path] <cisa_kev_raw.json>")
+			return 1
+		}
+		return runImportKEV(fs.Arg(0), *destDir)
+
 	default:
-		fmt.Fprintln(os.Stderr, "usage: sys-defend db <init-sample|import> ...")
+		fmt.Fprintln(os.Stderr, "usage: sys-defend db <init-sample|import|import-kev> ...")
 		return 1
 	}
+}
+
+func runImportKEV(rawPath, destDir string) int {
+	if destDir == "" {
+		destDir = ledger.DefaultDir()
+	}
+	if err := os.MkdirAll(destDir, 0o700); err != nil {
+		fmt.Fprintf(os.Stderr, "mkdir error: %v\n", err)
+		return 1
+	}
+	raw, err := os.ReadFile(rawPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read error: %v\n", err)
+		return 1
+	}
+	var kev struct {
+		CatalogVersion  string `json:"catalogVersion"`
+		DateReleased    string `json:"dateReleased"`
+		Vulnerabilities []struct {
+			CVEID             string   `json:"cveID"`
+			VendorProject     string   `json:"vendorProject"`
+			Product           string   `json:"product"`
+			VulnerabilityName string   `json:"vulnerabilityName"`
+			ShortDescription  string   `json:"shortDescription"`
+			CWEs              []string `json:"cwes"`
+		} `json:"vulnerabilities"`
+	}
+	if err := json.Unmarshal(raw, &kev); err != nil || len(kev.Vulnerabilities) == 0 {
+		fmt.Fprintf(os.Stderr, "invalid CISA KEV JSON: %v\n", err)
+		return 1
+	}
+
+	genAt := time.Now().UTC()
+	if t, err := time.Parse(time.RFC3339, kev.DateReleased); err == nil {
+		genAt = t.UTC()
+	}
+
+	cves := make([]intel.CVERecord, 0, len(kev.Vulnerabilities))
+	for _, v := range kev.Vulnerabilities {
+		cves = append(cves, intel.CVERecord{
+			ID:        strings.TrimSpace(v.CVEID),
+			Package:   strings.ToLower(strings.TrimSpace(v.Product)),
+			Ecosystem: "all",
+			Severity:  "CRITICAL",
+			KEV:       true,
+			Summary:   strings.TrimSpace(v.VendorProject + " " + v.Product + ": " + v.VulnerabilityName),
+			CWE:       v.CWEs,
+		})
+	}
+
+	keyPath := filepath.Join(destDir, "intel_ed25519.key")
+	var priv ed25519.PrivateKey
+	var pub ed25519.PublicKey
+	if kb, err := os.ReadFile(keyPath); err == nil {
+		if dec, derr := hex.DecodeString(strings.TrimSpace(string(kb))); derr == nil && len(dec) == ed25519.PrivateKeySize {
+			priv = ed25519.PrivateKey(dec)
+			pub = priv.Public().(ed25519.PublicKey)
+		}
+	}
+	if priv == nil {
+		pub, priv, err = ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "keygen error: %v\n", err)
+			return 1
+		}
+		if err := safeexec.AtomicWriteFile(keyPath, []byte(hex.EncodeToString(priv)), 0o600); err != nil {
+			fmt.Fprintf(os.Stderr, "key write error: %v\n", err)
+			return 1
+		}
+	}
+
+	b := intel.Bundle{
+		SchemaVersion: "1.1.0",
+		Sequence:      uint64(genAt.Unix()),
+		KeyID:         "local-cisa-kev",
+		GeneratedAt:   genAt,
+		CVEs:          cves,
+		BadSHA256: map[string]string{
+			"275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f": "EICAR-Test-File",
+		},
+	}
+	intel.SignBundle(&b, priv)
+
+	outBytes, err := json.MarshalIndent(b, "", "  ")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "marshal error: %v\n", err)
+		return 1
+	}
+	bundlePath := filepath.Join(destDir, "intel_bundle.json")
+	pubPath := filepath.Join(destDir, "intel_pubkey.txt")
+	if err := safeexec.AtomicWriteFile(bundlePath, outBytes, 0o600); err != nil {
+		fmt.Fprintf(os.Stderr, "bundle write error: %v\n", err)
+		return 1
+	}
+	if err := safeexec.AtomicWriteFile(pubPath, []byte(hex.EncodeToString(pub)+"\n"), 0o600); err != nil {
+		fmt.Fprintf(os.Stderr, "pubkey write error: %v\n", err)
+		return 1
+	}
+	fmt.Printf("Signed CISA KEV bundle installed: %s (%d KEVs, catalog %s)\n", bundlePath, len(cves), kev.CatalogVersion)
+	fmt.Printf("Pinned Ed25519 Public Key saved:  %s\n", pubPath)
+	return 0
 }
 
 func applyHTMLPinGate(rep *engine.ScanReport, pin, precomputed string) error {

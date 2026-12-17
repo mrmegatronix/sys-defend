@@ -1,0 +1,1422 @@
+{
+  "id": "20261213-100244_local_xpc-ubuntu",
+  "device_id": "xpc-ubuntu",
+  "mode": "local",
+  "target": "xpc-ubuntu",
+  "timestamp": "2026-12-13T10:02:44.67600849Z",
+  "hardening_index": 75,
+  "critical": 1,
+  "warnings": 5,
+  "duration_ms": 15213,
+  "report": {
+    "schema_version": "1.1.0",
+    "tool_version": "0.3.0",
+    "timestamp": "2026-12-13T10:02:44.67600849Z",
+    "duration_ms": 15213,
+    "host": {
+      "hostname": "xpc-ubuntu",
+      "os": "linux",
+      "arch": "amd64",
+      "distro": "ubuntu",
+      "os_version": "Ubuntu 26.04.1 LTS",
+      "kernel": "7.0.0-48-generic",
+      "current_user": "zeus"
+    },
+    "privilege": "none",
+    "coverage_pct": 100,
+    "hardening_index": 75,
+    "category_scores": {
+      "ai-agent": 71,
+      "cryptoscope": 100,
+      "cve": 100,
+      "exploits": 98,
+      "firewall": 100,
+      "hardening": 92,
+      "malware": 100,
+      "netscan": 100,
+      "network": 90,
+      "pqc": 95,
+      "processes": 100,
+      "procsec": 100,
+      "software-upgrades": 100,
+      "storage": 98,
+      "updates": 90
+    },
+    "intel": {
+      "loaded": false,
+      "generated_at": "0001-01-01T00:00:00Z",
+      "age_days": 0,
+      "stale": true,
+      "verified": false,
+      "cve_count": 0,
+      "kev_count": 0,
+      "ioc_count": 0,
+      "warning": "No offline intel bundle loaded; pass --intel \u003cbundle.json\u003e --intel-pubkey \u003chex\u003e for verified CVE/KEV/IOC matching."
+    },
+    "summary": {
+      "total_checks": 15,
+      "executed_checks": 15,
+      "skipped_privilege": 1,
+      "ok": 10,
+      "suggestions": 14,
+      "warnings": 5,
+      "critical": 1,
+      "errors": 1
+    },
+    "findings": [
+      {
+        "id": "AI-MCP-UNPINNED",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "Unpinned Dynamic Package Execution in MCP Config",
+        "status": "SUGGESTION",
+        "severity": "MEDIUM",
+        "evidence": "MCP server(s) use unpinned dynamic package execution: shadcndashboard-mcp (mcp_config.json), chrome-devtools-mcp (mcp_config.json), sequential-thinking (mcp_config.json), firebase-mcp-server (mcp_config.json), StitchMCP (mcp_config.json) (+13 more)",
+        "remediation": "Pin exact package versions (e.g., `@scope/pkg@1.2.3`) or immutable image digests in MCP server definitions.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: pinned versions prevent unexpected updates; verify version exists.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-MCP-UNPINNED (Unpinned Dynamic Package Execution in MCP Config) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: MEDIUM | Estimated Breaking Risk: 15% (Low-moderate risk: pinned versions prevent unexpected updates; verify version exists.)\nEvidence: MCP server(s) use unpinned dynamic package execution: shadcndashboard-mcp (mcp_config.json), chrome-devtools-mcp (mcp_config.json), sequential-thinking (mcp_config.json), firebase-mcp-server (mcp_config.json), StitchMCP (mcp_config.json) (+13 more)\nAffected Items:\n- MCP Server: shadcndashboard-mcp (mcp_config.json)\n- MCP Server: chrome-devtools-mcp (mcp_config.json)\n- MCP Server: sequential-thinking (mcp_config.json)\n- MCP Server: firebase-mcp-server (mcp_config.json)\n- MCP Server: StitchMCP (mcp_config.json)\n- MCP Server: home-assistant (mcp_config.json)\n- MCP Server: sequential-thinking (mcp_config.json)\n- MCP Server: chrome-devtools-mcp (mcp_config.json)\nRecommended Fix: Pin exact package versions (e.g., `@scope/pkg@1.2.3`) or immutable image digests in MCP server definitions.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "MCP Server",
+            "value": "shadcndashboard-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "chrome-devtools-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "sequential-thinking (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "firebase-mcp-server (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "StitchMCP (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "home-assistant (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "sequential-thinking (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "chrome-devtools-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "firebase-mcp-server (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "chrome-devtools-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "firebase-mcp-server (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "sequential-thinking (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "home-assistant (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "shadcndashboard-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "chrome-devtools-mcp (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "sequential-thinking (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "firebase-mcp-server (mcp_config.json)"
+          },
+          {
+            "label": "MCP Server",
+            "value": "StitchMCP (mcp_config.json)"
+          }
+        ],
+        "references": [
+          {
+            "title": "CWE-829",
+            "url": "https://cwe.mitre.org/data/definitions/829.html"
+          },
+          {
+            "title": "OWASP LLM03:SupplyChain",
+            "url": "https://genai.owasp.org/llm-top-10/"
+          },
+          {
+            "title": "NIST SR-3",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-829"
+          ],
+          "owasp": [
+            "LLM03:SupplyChain"
+          ],
+          "nist": [
+            "SR-3"
+          ]
+        },
+        "score_penalty": 3,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "AI-SCAN-TIMEOUT",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "AI Agent / Skill Audit Interrupted Before Completion",
+        "status": "ERROR",
+        "severity": "MEDIUM",
+        "evidence": "Directory walk was canceled or timed out before all AI agent roots were audited.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-SCAN-TIMEOUT (AI Agent / Skill Audit Interrupted Before Completion) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: MEDIUM | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: Directory walk was canceled or timed out before all AI agent roots were audited.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "compliance": {},
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "AI-SECRET-EXPOSURE",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "Hardcoded API Key / Token in AI Agent or MCP Config",
+        "status": "CRITICAL",
+        "severity": "HIGH",
+        "evidence": "Credential pattern detected (values redacted) in 4 file(s): /home/zeus/.agents/skills/ai-loop/SKILL.md, /home/zeus/.agents/skills/amazon-alexa/SKILL.md, /home/zeus/.agents/skills/ask-questions-if-underspecified/SKILL.md, /home/zeus/.agents/skills/azure-postgres-ts/SKILL.md",
+        "remediation": "Rotate exposed keys and move credentials to OS keyring or environment-injected secret managers.",
+        "breaking_risk_pct": 30,
+        "breaking_note": "Moderate risk: rotating exposed keys requires updating apps/MCP configs that use them.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-SECRET-EXPOSURE (Hardcoded API Key / Token in AI Agent or MCP Config) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: HIGH | Estimated Breaking Risk: 30% (Moderate risk: rotating exposed keys requires updating apps/MCP configs that use them.)\nEvidence: Credential pattern detected (values redacted) in 4 file(s): /home/zeus/.agents/skills/ai-loop/SKILL.md, /home/zeus/.agents/skills/amazon-alexa/SKILL.md, /home/zeus/.agents/skills/ask-questions-if-underspecified/SKILL.md, /home/zeus/.agents/skills/azure-postgres-ts/SKILL.md\nAffected Items:\n- Config File: ai-loop/SKILL.md (/home/zeus/.agents/skills/ai-loop/SKILL.md)\n- Config File: amazon-alexa/SKILL.md (/home/zeus/.agents/skills/amazon-alexa/SKILL.md)\n- Config File: ask-questions-if-underspecified/SKILL.md (/home/zeus/.agents/skills/ask-questions-if-underspecified/SKILL.md)\n- Config File: azure-postgres-ts/SKILL.md (/home/zeus/.agents/skills/azure-postgres-ts/SKILL.md)\nRecommended Fix: Rotate exposed keys and move credentials to OS keyring or environment-injected secret managers.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "Config File",
+            "value": "ai-loop/SKILL.md",
+            "location": "/home/zeus/.agents/skills/ai-loop/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/ai-loop/SKILL.md"
+          },
+          {
+            "label": "Config File",
+            "value": "amazon-alexa/SKILL.md",
+            "location": "/home/zeus/.agents/skills/amazon-alexa/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/amazon-alexa/SKILL.md"
+          },
+          {
+            "label": "Config File",
+            "value": "ask-questions-if-underspecified/SKILL.md",
+            "location": "/home/zeus/.agents/skills/ask-questions-if-underspecified/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/ask-questions-if-underspecified/SKILL.md"
+          },
+          {
+            "label": "Config File",
+            "value": "azure-postgres-ts/SKILL.md",
+            "location": "/home/zeus/.agents/skills/azure-postgres-ts/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/azure-postgres-ts/SKILL.md"
+          }
+        ],
+        "references": [
+          {
+            "title": "CWE-798",
+            "url": "https://cwe.mitre.org/data/definitions/798.html"
+          },
+          {
+            "title": "OWASP LLM02:SensitiveInfoDisclosure",
+            "url": "https://genai.owasp.org/llm-top-10/"
+          },
+          {
+            "title": "NIST IA-5",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-798"
+          ],
+          "owasp": [
+            "LLM02:SensitiveInfoDisclosure"
+          ],
+          "cis": [
+            "CIS-3.11"
+          ],
+          "nist": [
+            "IA-5"
+          ]
+        },
+        "score_penalty": 10,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "AI-SKILL-EXEC",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "Unsafe Download-Exec or Credential-Access Pattern in AI Skills",
+        "status": "WARNING",
+        "severity": "HIGH",
+        "evidence": "Risky shell/exec pattern found in 14 skill file(s): /home/zeus/.gemini/antigravity/skills/android-cli/SKILL.md, /home/zeus/.gemini/antigravity-cli/skills/android-cli/SKILL.md, /home/zeus/.gemini/config/plugins/android-cli-plugin/skills/SKILL.md, /home/zeus/.gemini/config/plugins/chemistry/skills/uv/SKILL.md (+10 more)",
+        "remediation": "Replace `curl|sh`, `iex`, or encoded PowerShell execution in skills with pinned, audited commands.",
+        "breaking_risk_pct": 20,
+        "breaking_note": "Moderate risk: rewriting shell pipelines in skills may alter skill behavior; test after edit.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-SKILL-EXEC (Unsafe Download-Exec or Credential-Access Pattern in AI Skills) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: HIGH | Estimated Breaking Risk: 20% (Moderate risk: rewriting shell pipelines in skills may alter skill behavior; test after edit.)\nEvidence: Risky shell/exec pattern found in 14 skill file(s): /home/zeus/.gemini/antigravity/skills/android-cli/SKILL.md, /home/zeus/.gemini/antigravity-cli/skills/android-cli/SKILL.md, /home/zeus/.gemini/config/plugins/android-cli-plugin/skills/SKILL.md, /home/zeus/.gemini/config/plugins/chemistry/skills/uv/SKILL.md (+10 more)\nAffected Items:\n- Skill File: android-cli/SKILL.md (/home/zeus/.gemini/antigravity/skills/android-cli/SKILL.md)\n- Skill File: android-cli/SKILL.md (/home/zeus/.gemini/antigravity-cli/skills/android-cli/SKILL.md)\n- Skill File: skills/SKILL.md (/home/zeus/.gemini/config/plugins/android-cli-plugin/skills/SKILL.md)\n- Skill File: uv/SKILL.md (/home/zeus/.gemini/config/plugins/chemistry/skills/uv/SKILL.md)\n- Skill File: gemini-api-cli/SKILL.md (/home/zeus/.gemini/config/plugins/gemini-api/skills/gemini-api-cli/SKILL.md)\n- Skill File: uv/SKILL.md (/home/zeus/.gemini/config/plugins/genomics/skills/uv/SKILL.md)\n- Skill File: uv/SKILL.md (/home/zeus/.gemini/config/plugins/scientific-literature/skills/uv/SKILL.md)\n- Skill File: uv/SKILL.md (/home/zeus/.gemini/config/plugins/structural-biology/skills/uv/SKILL.md)\nRecommended Fix: Replace `curl|sh`, `iex`, or encoded PowerShell execution in skills with pinned, audited commands.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "Skill File",
+            "value": "android-cli/SKILL.md",
+            "location": "/home/zeus/.gemini/antigravity/skills/android-cli/SKILL.md",
+            "link": "file:///home/zeus/.gemini/antigravity/skills/android-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "android-cli/SKILL.md",
+            "location": "/home/zeus/.gemini/antigravity-cli/skills/android-cli/SKILL.md",
+            "link": "file:///home/zeus/.gemini/antigravity-cli/skills/android-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "skills/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/android-cli-plugin/skills/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/android-cli-plugin/skills/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "uv/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/chemistry/skills/uv/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/chemistry/skills/uv/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "gemini-api-cli/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/gemini-api/skills/gemini-api-cli/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/gemini-api/skills/gemini-api-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "uv/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/genomics/skills/uv/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/genomics/skills/uv/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "uv/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/scientific-literature/skills/uv/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/scientific-literature/skills/uv/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "uv/SKILL.md",
+            "location": "/home/zeus/.gemini/config/plugins/structural-biology/skills/uv/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/plugins/structural-biology/skills/uv/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "android-cli/SKILL.md",
+            "location": "/home/zeus/.gemini/config/skills/android-cli/SKILL.md",
+            "link": "file:///home/zeus/.gemini/config/skills/android-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "android-cli/SKILL.md",
+            "location": "/home/zeus/.gemini/skills/android-cli/SKILL.md",
+            "link": "file:///home/zeus/.gemini/skills/android-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "active-directory-attacks/SKILL.md",
+            "location": "/home/zeus/.agents/skills/active-directory-attacks/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/active-directory-attacks/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "android-cli/SKILL.md",
+            "location": "/home/zeus/.agents/skills/android-cli/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/android-cli/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "environment-setup-guide/SKILL.md",
+            "location": "/home/zeus/.agents/skills/environment-setup-guide/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/environment-setup-guide/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "file-path-traversal/SKILL.md",
+            "location": "/home/zeus/.agents/skills/file-path-traversal/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/file-path-traversal/SKILL.md"
+          }
+        ],
+        "references": [
+          {
+            "title": "CWE-78",
+            "url": "https://cwe.mitre.org/data/definitions/78.html"
+          },
+          {
+            "title": "CWE-94",
+            "url": "https://cwe.mitre.org/data/definitions/94.html"
+          },
+          {
+            "title": "OWASP LLM06:ExcessiveAgency",
+            "url": "https://genai.owasp.org/llm-top-10/"
+          },
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-78",
+            "CWE-94"
+          ],
+          "owasp": [
+            "LLM06:ExcessiveAgency",
+            "LLM03:SupplyChain"
+          ],
+          "nist": [
+            "CM-7"
+          ]
+        },
+        "score_penalty": 8,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "AI-SKILL-FRONTMATTER",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "SKILL.md Missing Standard YAML Frontmatter",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "1 SKILL.md file(s) missing `name`/`description` YAML frontmatter: /home/zeus/.gemini/antigravity-ide/plugins/Google.securecoder.securecoder/skills/securecoder_generation/SKILL.md",
+        "remediation": "Add valid YAML frontmatter with `name` and `description` to all SKILL.md files.",
+        "breaking_risk_pct": 2,
+        "breaking_note": "Minimal risk: adding YAML frontmatter header is non-breaking.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-SKILL-FRONTMATTER (SKILL.md Missing Standard YAML Frontmatter) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 2% (Minimal risk: adding YAML frontmatter header is non-breaking.)\nEvidence: 1 SKILL.md file(s) missing `name`/`description` YAML frontmatter: /home/zeus/.gemini/antigravity-ide/plugins/Google.securecoder.securecoder/skills/securecoder_generation/SKILL.md\nAffected Items:\n- Skill File: securecoder_generation/SKILL.md (/home/zeus/.gemini/antigravity-ide/plugins/Google.securecoder.securecoder/skills/securecoder_generation/SKILL.md)\nRecommended Fix: Add valid YAML frontmatter with `name` and `description` to all SKILL.md files.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "Skill File",
+            "value": "securecoder_generation/SKILL.md",
+            "location": "/home/zeus/.gemini/antigravity-ide/plugins/Google.securecoder.securecoder/skills/securecoder_generation/SKILL.md",
+            "link": "file:///home/zeus/.gemini/antigravity-ide/plugins/Google.securecoder.securecoder/skills/securecoder_generation/SKILL.md"
+          }
+        ],
+        "references": [
+          {
+            "title": "OWASP LLM03:SupplyChain",
+            "url": "https://genai.owasp.org/llm-top-10/"
+          }
+        ],
+        "compliance": {
+          "owasp": [
+            "LLM03:SupplyChain"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "AI-SKILL-INJECTION",
+        "check_id": "AI-001",
+        "category": "ai-agent",
+        "title": "Suspicious Prompt-Injection Patterns in Local AI Skills",
+        "status": "WARNING",
+        "severity": "HIGH",
+        "evidence": "Prompt override/exfiltration directives matched in 4 file(s): /home/zeus/.agents/skills/agent-evaluation/SKILL.md, /home/zeus/.agents/skills/ai-product/SKILL.md, /home/zeus/.agents/skills/browser-testing-with-devtools/SKILL.md, /home/zeus/.agents/skills/git-pr-review/SKILL.md",
+        "remediation": "Review matched SKILL.md files to verify whether instructions are benign documentation or malicious prompt injection.",
+        "breaking_risk_pct": 20,
+        "breaking_note": "Moderate risk: rewriting shell pipelines in skills may alter skill behavior; test after edit.",
+        "ai_fix_prompt": "Fix sys-defend security finding AI-SKILL-INJECTION (Suspicious Prompt-Injection Patterns in Local AI Skills) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: HIGH | Estimated Breaking Risk: 20% (Moderate risk: rewriting shell pipelines in skills may alter skill behavior; test after edit.)\nEvidence: Prompt override/exfiltration directives matched in 4 file(s): /home/zeus/.agents/skills/agent-evaluation/SKILL.md, /home/zeus/.agents/skills/ai-product/SKILL.md, /home/zeus/.agents/skills/browser-testing-with-devtools/SKILL.md, /home/zeus/.agents/skills/git-pr-review/SKILL.md\nAffected Items:\n- Skill File: agent-evaluation/SKILL.md (/home/zeus/.agents/skills/agent-evaluation/SKILL.md)\n- Skill File: ai-product/SKILL.md (/home/zeus/.agents/skills/ai-product/SKILL.md)\n- Skill File: browser-testing-with-devtools/SKILL.md (/home/zeus/.agents/skills/browser-testing-with-devtools/SKILL.md)\n- Skill File: git-pr-review/SKILL.md (/home/zeus/.agents/skills/git-pr-review/SKILL.md)\nRecommended Fix: Review matched SKILL.md files to verify whether instructions are benign documentation or malicious prompt injection.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "Skill File",
+            "value": "agent-evaluation/SKILL.md",
+            "location": "/home/zeus/.agents/skills/agent-evaluation/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/agent-evaluation/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "ai-product/SKILL.md",
+            "location": "/home/zeus/.agents/skills/ai-product/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/ai-product/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "browser-testing-with-devtools/SKILL.md",
+            "location": "/home/zeus/.agents/skills/browser-testing-with-devtools/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/browser-testing-with-devtools/SKILL.md"
+          },
+          {
+            "label": "Skill File",
+            "value": "git-pr-review/SKILL.md",
+            "location": "/home/zeus/.agents/skills/git-pr-review/SKILL.md",
+            "link": "file:///home/zeus/.agents/skills/git-pr-review/SKILL.md"
+          }
+        ],
+        "references": [
+          {
+            "title": "CWE-74",
+            "url": "https://cwe.mitre.org/data/definitions/74.html"
+          },
+          {
+            "title": "OWASP LLM01:PromptInjection",
+            "url": "https://genai.owasp.org/llm-top-10/"
+          },
+          {
+            "title": "NIST SI-10",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-74"
+          ],
+          "owasp": [
+            "LLM01:PromptInjection",
+            "LLM03:SupplyChain"
+          ],
+          "nist": [
+            "SI-10"
+          ]
+        },
+        "score_penalty": 8,
+        "timestamp": "2026-12-13T10:02:59.88903882Z"
+      },
+      {
+        "id": "CRYPTO-OK",
+        "check_id": "CRYPTO-001",
+        "category": "cryptoscope",
+        "title": "CryptoScope Key \u0026 Cipher Hygiene",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "SSH key permissions and key types passed; pass `--cryptoscope-path \u003cdir\u003e` or run `sys-defend cryptoscope \u003cdir\u003e` to scan code/configs/certs.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SC-12",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "SC-12",
+            "SC-13"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.676234501Z"
+      },
+      {
+        "id": "CVE-INTEL-MISSING",
+        "check_id": "CVE-001",
+        "category": "cve",
+        "title": "Offline CVE/KEV Intel Bundle Not Loaded",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "Inventoried 5780 installed package(s), but no verified offline intel bundle was loaded. No offline intel bundle loaded; pass --intel \u003cbundle.json\u003e --intel-pubkey \u003chex\u003e for verified CVE/KEV/IOC matching.",
+        "remediation": "Import a signed bundle via `sys-defend db import \u003cbundle.json\u003e --pubkey \u003chex\u003e` and run `sys-defend scan --intel \u003cbundle.json\u003e --intel-pubkey \u003chex\u003e`.",
+        "breaking_risk_pct": 20,
+        "breaking_note": "Moderate risk: patching vulnerable software may require service restart.",
+        "ai_fix_prompt": "Fix sys-defend security finding CVE-INTEL-MISSING (Offline CVE/KEV Intel Bundle Not Loaded) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 20% (Moderate risk: patching vulnerable software may require service restart.)\nEvidence: Inventoried 5780 installed package(s), but no verified offline intel bundle was loaded. No offline intel bundle loaded; pass --intel \u003cbundle.json\u003e --intel-pubkey \u003chex\u003e for verified CVE/KEV/IOC matching.\nRecommended Fix: Import a signed bundle via `sys-defend db import \u003cbundle.json\u003e --pubkey \u003chex\u003e` and run `sys-defend scan --intel \u003cbundle.json\u003e --intel-pubkey \u003chex\u003e`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST RA-5",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-7.1"
+          ],
+          "nist": [
+            "RA-5"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:46.253368551Z"
+      },
+      {
+        "id": "EXP-LIN-SUID-DUMP",
+        "check_id": "EXP-001",
+        "category": "exploits",
+        "title": "Core Dumps Allowed for SUID Processes",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "/proc/sys/fs/suid_dumpable = 2",
+        "remediation": "Set `fs.suid_dumpable = 0` via sysctl.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding EXP-LIN-SUID-DUMP (Core Dumps Allowed for SUID Processes) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: /proc/sys/fs/suid_dumpable = 2\nRecommended Fix: Set `fs.suid_dumpable = 0` via sysctl.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "CWE-200",
+            "url": "https://cwe.mitre.org/data/definitions/200.html"
+          },
+          {
+            "title": "NIST SC-39",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-200"
+          ],
+          "cis": [
+            "CIS-1.5.1"
+          ],
+          "nist": [
+            "SC-39"
+          ]
+        },
+        "score_penalty": 2,
+        "timestamp": "2026-12-13T10:02:44.771389568Z"
+      },
+      {
+        "id": "FW-SKIPPED-PRIV",
+        "check_id": "FW-001",
+        "category": "firewall",
+        "title": "Host Firewall Inspection Requires Elevated Privileges",
+        "status": "SKIPPED_PRIVILEGE",
+        "severity": "INFO",
+        "evidence": "Firewall management tools (ufw/firewalld/nft/iptables) returned permission denied under unprivileged execution.",
+        "remediation": "Re-run sys-defend with sudo/root privileges to audit active host firewall policies.",
+        "breaking_risk_pct": 40,
+        "breaking_note": "Moderate-high risk: enabling default-deny firewall can block legitimate inbound apps without allow rules.",
+        "ai_fix_prompt": "Fix sys-defend security finding FW-SKIPPED-PRIV (Host Firewall Inspection Requires Elevated Privileges) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: INFO | Estimated Breaking Risk: 40% (Moderate-high risk: enabling default-deny firewall can block legitimate inbound apps without allow rules.)\nEvidence: Firewall management tools (ufw/firewalld/nft/iptables) returned permission denied under unprivileged execution.\nRecommended Fix: Re-run sys-defend with sudo/root privileges to audit active host firewall policies.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST SC-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-4.4"
+          ],
+          "nist": [
+            "SC-7"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759124072Z"
+      },
+      {
+        "id": "HARD-AUTH-DEFS",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Harden /etc/login.defs Password Policy \u0026 Default Umask",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "Weak or unset /etc/login.defs parameters: SHA_CRYPT_MIN_ROUNDS (AUTH-9230), PASS_MIN_DAYS (AUTH-9286), PASS_MAX_DAYS (AUTH-9286), UMASK=027 (AUTH-9328)",
+        "remediation": "Configure SHA_CRYPT_MIN_ROUNDS, PASS_MIN_DAYS \u003e= 1, PASS_MAX_DAYS \u003c= 365, and UMASK 027 in `/etc/login.defs`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-AUTH-DEFS (Harden /etc/login.defs Password Policy \u0026 Default Umask) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: Weak or unset /etc/login.defs parameters: SHA_CRYPT_MIN_ROUNDS (AUTH-9230), PASS_MIN_DAYS (AUTH-9286), PASS_MAX_DAYS (AUTH-9286), UMASK=027 (AUTH-9328)\nRecommended Fix: Configure SHA_CRYPT_MIN_ROUNDS, PASS_MIN_DAYS \u003e= 1, PASS_MAX_DAYS \u003c= 365, and UMASK 027 in `/etc/login.defs`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST IA-5",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-5.4"
+          ],
+          "nist": [
+            "IA-5",
+            "AC-6"
+          ]
+        },
+        "score_penalty": 2,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-BANN-7126",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Legal Warning Banner Missing in /etc/issue or /etc/issue.net",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "No authorized-use warning banner detected in: /etc/issue, /etc/issue.net",
+        "remediation": "Add an authorized-use legal warning banner to `/etc/issue` and `/etc/issue.net`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-BANN-7126 (Legal Warning Banner Missing in /etc/issue or /etc/issue.net) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: No authorized-use warning banner detected in: /etc/issue, /etc/issue.net\nRecommended Fix: Add an authorized-use legal warning banner to `/etc/issue` and `/etc/issue.net`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST AC-8",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-1.7"
+          ],
+          "nist": [
+            "AC-8"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-FILE-6310",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Separate Partitions Recommended for /home and /var (FILE-6310)",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "Mount point(s) share root filesystem: /home, /var",
+        "remediation": "Place /home and /var on separate partitions/LVM volumes to isolate disk exhaustion and apply nodev/nosuid mount options.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-FILE-6310 (Separate Partitions Recommended for /home and /var (FILE-6310)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: Mount point(s) share root filesystem: /home, /var\nRecommended Fix: Place /home and /var on separate partitions/LVM volumes to isolate disk exhaustion and apply nodev/nosuid mount options.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST SC-32",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-1.1"
+          ],
+          "nist": [
+            "SC-32"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-HRDN-7222",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "System Compilers Accessible to All Non-Root Users (HRDN-7222)",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "World-executable compiler(s): gcc, g++, as",
+        "remediation": "On production servers, restrict compiler binaries to root/dev group (`chmod o-rx /usr/bin/gcc ...`).",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-HRDN-7222 (System Compilers Accessible to All Non-Root Users (HRDN-7222)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: World-executable compiler(s): gcc, g++, as\nRecommended Fix: On production servers, restrict compiler binaries to root/dev group (`chmod o-rx /usr/bin/gcc ...`).\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "CM-7"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-NETW-3200",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Unused Kernel Network Protocols Not Blacklisted (NETW-3200)",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "Uncommon kernel protocols not blacklisted in /etc/modprobe.d/: dccp, sctp, rds, tipc",
+        "remediation": "Blacklist unused protocols (`install \u003cproto\u003e /bin/true` + `blacklist \u003cproto\u003e`) in `/etc/modprobe.d/disable-net-protos.conf`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-NETW-3200 (Unused Kernel Network Protocols Not Blacklisted (NETW-3200)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: Uncommon kernel protocols not blacklisted in /etc/modprobe.d/: dccp, sctp, rds, tipc\nRecommended Fix: Blacklist unused protocols (`install \u003cproto\u003e /bin/true` + `blacklist \u003cproto\u003e`) in `/etc/modprobe.d/disable-net-protos.conf`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-3.4"
+          ],
+          "nist": [
+            "CM-7"
+          ]
+        },
+        "score_penalty": 1,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-PKG-TOOLS",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Recommended Linux Security \u0026 Integrity Packages Missing",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "6 recommended hardening tool(s) not installed: AIDE (file integrity monitor, FINT-4350); libpam-tmpdir (per-user PAM $TMPDIR, DEB-0280); debsums (package hash verification, PKGS-7370); apt-listbugs (APT bug warnings, DEB-0810); apt-listchanges (APT changelogs, DEB-0811); acct (process accounting, ACCT-9622)",
+        "remediation": "Install prioritized hardening tools: `sudo apt install fail2ban auditd aide libpam-tmpdir debsums apt-listbugs apt-listchanges acct`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-PKG-TOOLS (Recommended Linux Security \u0026 Integrity Packages Missing) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: 6 recommended hardening tool(s) not installed: AIDE (file integrity monitor, FINT-4350); libpam-tmpdir (per-user PAM $TMPDIR, DEB-0280); debsums (package hash verification, PKGS-7370); apt-listbugs (APT bug warnings, DEB-0810); apt-listchanges (APT changelogs, DEB-0811); acct (process accounting, ACCT-9622)\nRecommended Fix: Install prioritized hardening tools: `sudo apt install fail2ban auditd aide libpam-tmpdir debsums apt-listbugs apt-listchanges acct`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST AU-2",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-4.1",
+            "CIS-6.3"
+          ],
+          "nist": [
+            "AU-2",
+            "SI-7"
+          ]
+        },
+        "score_penalty": 2,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-PKGS-7346",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Purge Removed Packages with Residual Configs (PKGS-7346)",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "46 removed package(s) still have residual configuration files in dpkg.",
+        "remediation": "Purge residual configs via `dpkg -l | awk '/^rc/{print $2}' | xargs -r sudo dpkg --purge`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-PKGS-7346 (Purge Removed Packages with Residual Configs (PKGS-7346)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: 46 removed package(s) still have residual configuration files in dpkg.\nRecommended Fix: Purge residual configs via `dpkg -l | awk '/^rc/{print $2}' | xargs -r sudo dpkg --purge`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-2"
+          ],
+          "nist": [
+            "CM-7"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-PRNT-2307",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "CUPS Configuration Permissions Too Permissive (PRNT-2307)",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "/etc/cups/cupsd.conf has mode 0644 (world-readable).",
+        "remediation": "Restrict CUPS config via `sudo chmod 640 /etc/cups/cupsd.conf`.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-PRNT-2307 (CUPS Configuration Permissions Too Permissive (PRNT-2307)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: /etc/cups/cupsd.conf has mode 0644 (world-readable).\nRecommended Fix: Restrict CUPS config via `sudo chmod 640 /etc/cups/cupsd.conf`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "CWE-732",
+            "url": "https://cwe.mitre.org/data/definitions/732.html"
+          },
+          {
+            "title": "NIST AC-3",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-732"
+          ],
+          "nist": [
+            "AC-3"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "HARD-SSH-7408",
+        "check_id": "HARD-001",
+        "category": "hardening",
+        "title": "Harden OpenSSH Daemon Configuration (SSH-7408)",
+        "status": "SUGGESTION",
+        "severity": "MEDIUM",
+        "evidence": "8 SSH hardening directive(s) at permissive/default values: AllowTcpForwarding (set to no), AllowAgentForwarding (set to no), X11Forwarding (set to no), TCPKeepAlive (set to no), MaxAuthTries (\u003c=3), MaxSessions (\u003c=2), ClientAliveCountMax (\u003c=2), LogLevel (VERBOSE)",
+        "remediation": "Add hardened drop-in `/etc/ssh/sshd_config.d/99-hardening.conf` setting AllowTcpForwarding no, AllowAgentForwarding no, X11Forwarding no, TCPKeepAlive no, MaxAuthTries 3, MaxSessions 2, ClientAliveCountMax 2, LogLevel VERBOSE.",
+        "breaking_risk_pct": 15,
+        "breaking_note": "Low-moderate risk: review dry-run diff before applying.",
+        "ai_fix_prompt": "Fix sys-defend security finding HARD-SSH-7408 (Harden OpenSSH Daemon Configuration (SSH-7408)) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: MEDIUM | Estimated Breaking Risk: 15% (Low-moderate risk: review dry-run diff before applying.)\nEvidence: 8 SSH hardening directive(s) at permissive/default values: AllowTcpForwarding (set to no), AllowAgentForwarding (set to no), X11Forwarding (set to no), TCPKeepAlive (set to no), MaxAuthTries (\u003c=3), MaxSessions (\u003c=2), ClientAliveCountMax (\u003c=2), LogLevel (VERBOSE)\nRecommended Fix: Add hardened drop-in `/etc/ssh/sshd_config.d/99-hardening.conf` setting AllowTcpForwarding no, AllowAgentForwarding no, X11Forwarding no, TCPKeepAlive no, MaxAuthTries 3, MaxSessions 2, ClientAliveCountMax 2, LogLevel VERBOSE.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "NIST AC-17",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-5.2"
+          ],
+          "nist": [
+            "AC-17",
+            "CM-6"
+          ]
+        },
+        "score_penalty": 3,
+        "timestamp": "2026-12-13T10:02:44.759069287Z"
+      },
+      {
+        "id": "MAL-OK",
+        "check_id": "MAL-001",
+        "category": "malware",
+        "title": "Scoped Malware \u0026 IOC Baseline",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Audited 0 staging binary file(s) across temp/shm dirs with 0 IOC hits.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SI-3",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-10"
+          ],
+          "nist": [
+            "SI-3"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.859739292Z"
+      },
+      {
+        "id": "NETSCAN-TS-STATUS",
+        "check_id": "NETSCAN-001",
+        "category": "netscan",
+        "title": "Tailscale Mesh VPN Security Posture",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Tailscale 1.106.4-t88274021a-g0d21e28df (Running): 2/5 peers online",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SC-8",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "SC-8",
+            "AC-3"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.770971143Z"
+      },
+      {
+        "id": "NET-RISKY-PORTS",
+        "check_id": "NET-001",
+        "category": "network",
+        "title": "High-Risk Services Bound to Non-Loopback Interfaces",
+        "status": "WARNING",
+        "severity": "HIGH",
+        "evidence": "Exposed sensitive port(s): 0.0.0.0:445/tcp (SMB, pid:0); 0.0.0.0:139/tcp (NetBIOS, pid:0); :::445/tcp (SMB, pid:0); :::139/tcp (NetBIOS, pid:0); *:3389/tcp (RDP, pid:0)",
+        "remediation": "Bind administrative/database/LLM services to 127.0.0.1 or restrict access via host firewall/VPN.",
+        "breaking_risk_pct": 35,
+        "breaking_note": "Moderate risk: closing/rebinding SMB, VNC, or WinRM may interrupt remote admin workflows.",
+        "ai_fix_prompt": "Fix sys-defend security finding NET-RISKY-PORTS (High-Risk Services Bound to Non-Loopback Interfaces) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: HIGH | Estimated Breaking Risk: 35% (Moderate risk: closing/rebinding SMB, VNC, or WinRM may interrupt remote admin workflows.)\nEvidence: Exposed sensitive port(s): 0.0.0.0:445/tcp (SMB, pid:0); 0.0.0.0:139/tcp (NetBIOS, pid:0); :::445/tcp (SMB, pid:0); :::139/tcp (NetBIOS, pid:0); *:3389/tcp (RDP, pid:0)\nAffected Items:\n- 0.0.0.0:445/tcp: SMB — Process: pid:0 (PID 0)\n- 0.0.0.0:139/tcp: NetBIOS — Process: pid:0 (PID 0)\n- :::445/tcp: SMB — Process: pid:0 (PID 0)\n- :::139/tcp: NetBIOS — Process: pid:0 (PID 0)\n- *:3389/tcp: RDP — Process: pid:0 (PID 0)\nRecommended Fix: Bind administrative/database/LLM services to 127.0.0.1 or restrict access via host firewall/VPN.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "0.0.0.0:445/tcp",
+            "value": "SMB — Process: pid:0 (PID 0)"
+          },
+          {
+            "label": "0.0.0.0:139/tcp",
+            "value": "NetBIOS — Process: pid:0 (PID 0)"
+          },
+          {
+            "label": ":::445/tcp",
+            "value": "SMB — Process: pid:0 (PID 0)"
+          },
+          {
+            "label": ":::139/tcp",
+            "value": "NetBIOS — Process: pid:0 (PID 0)"
+          },
+          {
+            "label": "*:3389/tcp",
+            "value": "RDP — Process: pid:0 (PID 0)"
+          }
+        ],
+        "references": [
+          {
+            "title": "CWE-668",
+            "url": "https://cwe.mitre.org/data/definitions/668.html"
+          },
+          {
+            "title": "OWASP A05:SecurityMisconfiguration",
+            "url": "https://owasp.org/Top10/"
+          },
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-668"
+          ],
+          "owasp": [
+            "A05:SecurityMisconfiguration"
+          ],
+          "cis": [
+            "CIS-4.8"
+          ],
+          "nist": [
+            "CM-7",
+            "SC-7"
+          ]
+        },
+        "score_penalty": 10,
+        "timestamp": "2026-12-13T10:02:44.759428163Z"
+      },
+      {
+        "id": "PQC-CERT-WEAK",
+        "check_id": "PQC-001",
+        "category": "pqc",
+        "title": "Weak Signature Algorithm (SHA-1/MD5) in Local Certificates",
+        "status": "WARNING",
+        "severity": "MEDIUM",
+        "evidence": "1 certificate(s) use deprecated SHA-1/MD5 signatures (ca-certificates.crt).",
+        "remediation": "Replace legacy SHA-1/MD5 certificates with SHA-256+/SHA-384 and plan ML-DSA migration.",
+        "breaking_risk_pct": 20,
+        "breaking_note": "Moderate risk: upgrading SSH/TLS/OpenSSL for ML-KEM may require modern client compatibility.",
+        "ai_fix_prompt": "Fix sys-defend security finding PQC-CERT-WEAK (Weak Signature Algorithm (SHA-1/MD5) in Local Certificates) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: MEDIUM | Estimated Breaking Risk: 20% (Moderate risk: upgrading SSH/TLS/OpenSSL for ML-KEM may require modern client compatibility.)\nEvidence: 1 certificate(s) use deprecated SHA-1/MD5 signatures (ca-certificates.crt).\nRecommended Fix: Replace legacy SHA-1/MD5 certificates with SHA-256+/SHA-384 and plan ML-DSA migration.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "CWE-328",
+            "url": "https://cwe.mitre.org/data/definitions/328.html"
+          },
+          {
+            "title": "OWASP A02:CryptographicFailures",
+            "url": "https://owasp.org/Top10/"
+          },
+          {
+            "title": "NIST SC-13",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-328"
+          ],
+          "owasp": [
+            "A02:CryptographicFailures"
+          ],
+          "nist": [
+            "SC-13"
+          ]
+        },
+        "score_penalty": 5,
+        "timestamp": "2026-12-13T10:02:44.69191759Z"
+      },
+      {
+        "id": "PQC-OPENSSL",
+        "check_id": "PQC-001",
+        "category": "pqc",
+        "title": "OpenSSL Post-Quantum Provider / Native ML-KEM Available",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Detected OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026) with PQC support.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SC-13",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          },
+          {
+            "title": "NIST FIPS 203 (ML-KEM)",
+            "url": "https://csrc.nist.gov/pubs/fips/203/final"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "SC-13",
+            "FIPS-203"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.69191759Z"
+      },
+      {
+        "id": "PQC-SSH-KEX",
+        "check_id": "PQC-001",
+        "category": "pqc",
+        "title": "OpenSSH Supports NIST ML-KEM Hybrid Key Exchange",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "OpenSSH `ssh -Q kex` advertises `mlkem768x25519-sha256`.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SC-12",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          },
+          {
+            "title": "NIST FIPS 203 (ML-KEM)",
+            "url": "https://csrc.nist.gov/pubs/fips/203/final"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "SC-12",
+            "SC-13",
+            "FIPS-203"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.69191759Z"
+      },
+      {
+        "id": "PROC-OK",
+        "check_id": "PROC-001",
+        "category": "processes",
+        "title": "Live Process Integrity \u0026 Anomaly Baseline",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Audited 373 live running process(es); 0 masquerades, 0 temp-staged executables, 0 LOLBin anomalies.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SI-3",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-10"
+          ],
+          "nist": [
+            "SI-3"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.859440833Z"
+      },
+      {
+        "id": "PROC-OK",
+        "check_id": "PROC-001",
+        "category": "procsec",
+        "title": "Running Process Security Posture",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Audited 374 running process(es): no staging-dir executions, masquerading, suspicious LOLBin cmdlines, or miner/offensive signatures detected.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST SI-3",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cis": [
+            "CIS-10"
+          ],
+          "nist": [
+            "SI-3",
+            "SI-4"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.882650319Z"
+      },
+      {
+        "id": "SW-COMMON-OK",
+        "check_id": "SW-001",
+        "category": "software-upgrades",
+        "title": "Recommended Common Security \u0026 Utility Software Present",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "All 5 baseline security and utility tools are installed.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST CM-8",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "CM-8"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.743190816Z"
+      },
+      {
+        "id": "SW-FW-BIOS-INFO",
+        "check_id": "SW-001",
+        "category": "software-upgrades",
+        "title": "Linux System UEFI / BIOS Firmware Inventory",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "BIOS Vendor: American Megatrends Inc. | Version: 2.12 | Date: 05/05/2020",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "references": [
+          {
+            "title": "NIST CM-8",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "CM-8",
+            "SI-2"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.743190816Z"
+      },
+      {
+        "id": "STR-DISK-OK",
+        "check_id": "STR-001",
+        "category": "storage",
+        "title": "Local Drive Free Space Healthy",
+        "status": "OK",
+        "severity": "INFO",
+        "evidence": "Audited 1 local drive(s); all drives have \u003e= 15% free space.",
+        "breaking_risk_pct": 0,
+        "breaking_note": "Already compliant; no change needed.",
+        "details": [
+          {
+            "label": "Drive /",
+            "value": "289.0 GB free / 465.9 GB total (38.0% used)"
+          }
+        ],
+        "references": [
+          {
+            "title": "NIST SC-5",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "SC-5"
+          ]
+        },
+        "score_penalty": 0,
+        "timestamp": "2026-12-13T10:02:44.840779928Z"
+      },
+      {
+        "id": "STR-TEMP-CLUTTER",
+        "check_id": "STR-001",
+        "category": "storage",
+        "title": "Reclaimable Temp \u0026 Build Cache Clutter Detected",
+        "status": "SUGGESTION",
+        "severity": "LOW",
+        "evidence": "~948.8 MB (0.93 GB) reclaimable across 4 allowlisted temp/cache locations.",
+        "remediation": "Use the dashboard 'Storage \u0026 Cleaner' tool in Safe Mode (Dry Run first) to safely reclaim disk space.",
+        "breaking_risk_pct": 5,
+        "breaking_note": "Minimal risk: caches rebuild automatically on next build; Safe Mode preserves files modified in the last 24h.",
+        "ai_fix_prompt": "Fix sys-defend security finding STR-TEMP-CLUTTER (Reclaimable Temp \u0026 Build Cache Clutter Detected) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: LOW | Estimated Breaking Risk: 5% (Minimal risk: caches rebuild automatically on next build; Safe Mode preserves files modified in the last 24h.)\nEvidence: ~948.8 MB (0.93 GB) reclaimable across 4 allowlisted temp/cache locations.\nAffected Items:\n- [SAFE] System /tmp Files: 0.9 MB (104 files) (/tmp)\n- [CACHE] User Cache (~/.cache): 363.7 MB (8000 files) (/home/zeus/.cache)\n- [CACHE] Go Module Download Cache: 1.9 MB (13 files) (/home/zeus/go/pkg/mod/cache)\n- [CACHE] APT Package Archives: 582.3 MB (179 files) (/var/cache/apt/archives)\nRecommended Fix: Use the dashboard 'Storage \u0026 Cleaner' tool in Safe Mode (Dry Run first) to safely reclaim disk space.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "details": [
+          {
+            "label": "[SAFE] System /tmp Files",
+            "value": "0.9 MB (104 files)",
+            "location": "/tmp"
+          },
+          {
+            "label": "[CACHE] User Cache (~/.cache)",
+            "value": "363.7 MB (8000 files)",
+            "location": "/home/zeus/.cache"
+          },
+          {
+            "label": "[CACHE] Go Module Download Cache",
+            "value": "1.9 MB (13 files)",
+            "location": "/home/zeus/go/pkg/mod/cache"
+          },
+          {
+            "label": "[CACHE] APT Package Archives",
+            "value": "582.3 MB (179 files)",
+            "location": "/var/cache/apt/archives"
+          }
+        ],
+        "references": [
+          {
+            "title": "NIST CM-7",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "nist": [
+            "CM-7"
+          ]
+        },
+        "score_penalty": 2,
+        "timestamp": "2026-12-13T10:02:44.840779928Z"
+      },
+      {
+        "id": "UPD-LIN-APT",
+        "check_id": "UPD-001",
+        "category": "updates",
+        "title": "Pending APT Package Upgrades",
+        "status": "WARNING",
+        "severity": "MEDIUM",
+        "evidence": "18 pending APT package upgrade(s) detected in local cache.",
+        "remediation": "Run `sudo apt-get update \u0026\u0026 sudo apt-get upgrade`.",
+        "breaking_risk_pct": 25,
+        "breaking_note": "Moderate risk: bulk package upgrades can introduce app config or API changes.",
+        "ai_fix_prompt": "Fix sys-defend security finding UPD-LIN-APT (Pending APT Package Upgrades) on xpc-ubuntu (Ubuntu 26.04.1 LTS).\nSeverity: MEDIUM | Estimated Breaking Risk: 25% (Moderate risk: bulk package upgrades can introduce app config or API changes.)\nEvidence: 18 pending APT package upgrade(s) detected in local cache.\nRecommended Fix: Run `sudo apt-get update \u0026\u0026 sudo apt-get upgrade`.\nInstructions: Provide a safe, reversible, step-by-step fix with a dry-run/backup step first and a post-fix verification command.",
+        "references": [
+          {
+            "title": "CWE-1104",
+            "url": "https://cwe.mitre.org/data/definitions/1104.html"
+          },
+          {
+            "title": "NIST SI-2",
+            "url": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_1_1/home"
+          }
+        ],
+        "compliance": {
+          "cwe": [
+            "CWE-1104"
+          ],
+          "cis": [
+            "CIS-7.3"
+          ],
+          "nist": [
+            "SI-2"
+          ]
+        },
+        "score_penalty": 10,
+        "timestamp": "2026-12-13T10:02:46.253331001Z"
+      }
+    ],
+    "check_metrics": [
+      {
+        "id": "AI-001",
+        "category": "ai-agent",
+        "duration_ms": 15006,
+        "status": "CRITICAL",
+        "error": "context deadline exceeded"
+      },
+      {
+        "id": "CRYPTO-001",
+        "category": "cryptoscope",
+        "duration_ms": 0,
+        "status": "OK"
+      },
+      {
+        "id": "CVE-001",
+        "category": "cve",
+        "duration_ms": 0,
+        "status": "SUGGESTION"
+      },
+      {
+        "id": "EXP-001",
+        "category": "exploits",
+        "duration_ms": 0,
+        "status": "SUGGESTION"
+      },
+      {
+        "id": "FW-001",
+        "category": "firewall",
+        "duration_ms": 0,
+        "status": "SKIPPED_PRIVILEGE"
+      },
+      {
+        "id": "HARD-001",
+        "category": "hardening",
+        "duration_ms": 15,
+        "status": "SUGGESTION"
+      },
+      {
+        "id": "MAL-001",
+        "category": "malware",
+        "duration_ms": 0,
+        "status": "OK"
+      },
+      {
+        "id": "NET-001",
+        "category": "network",
+        "duration_ms": 0,
+        "status": "WARNING"
+      },
+      {
+        "id": "NETSCAN-001",
+        "category": "netscan",
+        "duration_ms": 11,
+        "status": "OK"
+      },
+      {
+        "id": "PQC-001",
+        "category": "pqc",
+        "duration_ms": 15,
+        "status": "WARNING"
+      },
+      {
+        "id": "PROC-001",
+        "category": "processes",
+        "duration_ms": 18,
+        "status": "OK"
+      },
+      {
+        "id": "PROC-001",
+        "category": "procsec",
+        "duration_ms": 22,
+        "status": "OK"
+      },
+      {
+        "id": "STR-001",
+        "category": "storage",
+        "duration_ms": 69,
+        "status": "SUGGESTION"
+      },
+      {
+        "id": "SW-001",
+        "category": "software-upgrades",
+        "duration_ms": 66,
+        "status": "OK"
+      },
+      {
+        "id": "UPD-001",
+        "category": "updates",
+        "duration_ms": 1561,
+        "status": "WARNING"
+      }
+    ],
+    "ledger": {
+      "index": 4,
+      "merkle_root": "ec369af37603049f3acf3fa963885b064645bcbd2f5e9568bacd531ba609c8e7",
+      "prev_root": "9be3f4dd4163ae8595815c08033759cc22fb2eca52da85ffbfa246d68541e1c7",
+      "prev_hash": "1bcf9b28ebde6179fac17e8717d8db16ba52b2ed8a5c61df178058ff37a27fd9",
+      "anchor_digest": "b8f76ce82a6aff467d5a4c73eff1e73f3aecad2181889d017fddf9748fd93a13",
+      "signature": "8dd1ec20e0086da8fe7d14dd5fd278e8af644f0e6d1ce9f4dd09edb4391696b12d18dbfee10768a3e55ef89a455bc257d1263232c8a991b2578b088b56bf830c",
+      "public_key": "4ff184bcd46d2dff5799a78de13b35d3926d6cf06e84a0ebbd8c6e846293594a"
+    }
+  }
+}
