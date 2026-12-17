@@ -297,7 +297,10 @@
         <div id="distBar" class="dist-bar"></div>
       </div>
       <div class="card">
-        <div class="card-label">Scan Target / Intel</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <div class="card-label">Scan Target / Intel</div>
+          <button id="btnUpdateDB" class="btn" style="padding:3px 8px;font-size:11px;white-space:nowrap" onclick="updateIntelDB()" title="Download &amp; Ed25519-sign latest CISA KEV database">&#x21bb; Update DB</button>
+        </div>
         <div id="kpiIntel" class="kpi-val" style="font-size:clamp(14px,1.2vw,19px);margin-top:8px">-</div>
         <div id="kpiIntelSub" class="kpi-sub">-</div>
       </div>
@@ -1349,6 +1352,36 @@ async function scanConnectedDevice(kind, address) {
 }
 
 init();
+
+async function updateIntelDB() {
+  const btn = document.getElementById("btnUpdateDB");
+  if (!btn) return;
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = "Updating...";
+  try {
+    const res = await fetch("/api/intel/update", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Update failed");
+    const kpi = document.getElementById("kpiIntel");
+    const sub = document.getElementById("kpiIntelSub");
+    if (kpi) kpi.textContent = "Verified (0d)";
+    if (sub) sub.textContent = `${data.kev_count} KEVs (${data.catalog_version}) • Ed25519 Signed`;
+    if (typeof showToast === "function") {
+      showToast(`CISA KEV ${data.catalog_version} updated (${data.kev_count} KEVs, Ed25519 verified)`, "ok");
+    }
+  } catch (e) {
+    if (typeof showToast === "function") {
+      showToast("Database update failed: " + e.message, "err");
+    } else {
+      alert("Database update failed: " + e.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
 </script>
 </body>
 </html>

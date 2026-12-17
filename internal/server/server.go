@@ -332,6 +332,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/storage/analyze", s.handleStorageAnalyze)
 	mux.HandleFunc("/api/storage/clean", s.handleStorageClean)
 	mux.HandleFunc("/api/processes", s.handleProcesses)
+	mux.HandleFunc("/api/intel/update", s.handleIntelUpdate)
+	mux.HandleFunc("/api/intel/status", s.handleIntelStatus)
 	return mux
 }
 
@@ -503,7 +505,11 @@ func (s *Server) handleScanLocal(w http.ResponseWriter, r *http.Request) {
 
 	hf := facts.Collect(ctx)
 	s.setProgress(true, "local", hf.Host.Hostname, "Loading offline threat-intel bundle...", "intel", 0, total, 15)
-	store := intel.Load(s.cfg.IntelPath)
+	intelDir := s.cfg.LedgerDir
+	if intelDir == "" {
+		intelDir = ledger.DefaultDir()
+	}
+	store := intel.LoadDefault(s.cfg.IntelPath, intelDir)
 
 	sc := &engine.ScanContext{
 		Options: engine.ScanOptions{
@@ -697,4 +703,32 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeErr(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+func (s *Server) handleIntelStatus(w http.ResponseWriter, _ *http.Request) {
+	intelDir := s.cfg.LedgerDir
+	if intelDir == "" {
+		intelDir = ledger.DefaultDir()
+	}
+	store := intel.LoadDefault(s.cfg.IntelPath, intelDir)
+	writeJSON(w, http.StatusOK, store.Meta)
+}
+
+func (s *Server) handleIntelUpdate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	intelDir := s.cfg.LedgerDir
+	if intelDir == "" {
+		intelDir = ledger.DefaultDir()
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	res, err := intel.FetchAndInstallKEV(ctx, intelDir)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
