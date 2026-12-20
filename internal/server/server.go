@@ -493,22 +493,41 @@ func (s *Server) handleScanLocal(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		ActiveProbe bool `json:"active_probe"`
+		NoElevate   bool `json:"no_elevate"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
 
-	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 65*time.Second)
 	defer cancel()
 
 	total := len(s.cfg.Checks)
 	s.setProgress(true, "local", "Local Host", "Collecting HostFacts (packages, sockets, firewall)...", "facts", 0, total, 8)
 	defer s.setProgress(false, "local", "Local Host", "Complete", "", total, total, 100)
 
-	hf := facts.Collect(ctx)
-	s.setProgress(true, "local", hf.Host.Hostname, "Loading offline threat-intel bundle...", "intel", 0, total, 15)
 	intelDir := s.cfg.LedgerDir
 	if intelDir == "" {
 		intelDir = ledger.DefaultDir()
 	}
+
+	if !req.NoElevate && canNonInteractiveSudo(ctx) {
+		s.setProgress(true, "local", "Local Host", "Running elevated (sudo) full host audit (firewall, procs, logs, KEV)...", "elevated", 0, total, 35)
+		if rep, ok := tryElevatedLocalScan(ctx, intelDir, s.cfg.IntelPath, req.ActiveProbe); ok {
+			s.setProgress(true, "local", rep.Host.Hostname, "Signing Ed25519 + Merkle audit ledger...", "ledger", total, total, 97)
+			if ref, err := ledger.Append(s.cfg.LedgerDir, rep); err == nil {
+				rep.Ledger = ref
+			}
+			rec, err := s.saveScan("local", rep.Host.Hostname, rep)
+			if err != nil {
+				writeErr(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			writeJSON(w, http.StatusOK, rec)
+			return
+		}
+	}
+
+	hf := facts.Collect(ctx)
+	s.setProgress(true, "local", hf.Host.Hostname, "Loading offline threat-intel bundle...", "intel", 0, total, 15)
 	store := intel.LoadDefault(s.cfg.IntelPath, intelDir)
 
 	sc := &engine.ScanContext{
