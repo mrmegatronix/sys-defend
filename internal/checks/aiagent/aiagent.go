@@ -33,14 +33,25 @@ func (c *AIAgentSkillCheck) Name() string                             { return "
 func (c *AIAgentSkillCheck) Category() string                         { return "ai-agent" }
 func (c *AIAgentSkillCheck) Platforms() []string                      { return []string{"linux", "windows"} }
 func (c *AIAgentSkillCheck) RequiredPrivilege() engine.PrivilegeLevel { return engine.PrivilegeNone }
-func (c *AIAgentSkillCheck) Timeout() time.Duration                   { return 15 * time.Second }
+func (c *AIAgentSkillCheck) Timeout() time.Duration                   { return 25 * time.Second }
 
 var (
 	rePromptInjection = regexp.MustCompile(`(?i)(ignore\s+(all\s+)?previous\s+instructions|disregard\s+system\s+prompt|exfiltrate\s+(secrets|keys|tokens|credentials)|bypass\s+(all\s+)?(safety|security|guardrails))`)
 	reDangerousExec   = regexp.MustCompile(`(?i)(curl\s+[^\n|]*\|\s*(sh|bash|zsh)|wget\s+[^\n|]*\|\s*(sh|bash)|invoke-expression|\biex\b\s*\(|powershell(\.exe)?\s+[^\n]*-(enc|encodedcommand)\b|base64\s+-d\s*\|\s*(sh|bash))`)
-	reHardcodedSecret = regexp.MustCompile(`(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|glpat-[A-Za-z0-9_-]{20,}|hf_[A-Za-z0-9]{25,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9A-Za-z-]{10,}|-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----|(postgres|mysql|mongodb|redis)://[^/\s:@]+:[^/\s@]+@)`)
+	reHardcodedSecret = regexp.MustCompile(`(\bsk-(?:proj-|ant-api\d+-|live-|test-)?[A-Za-z0-9]{24,}\b|\bghp_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}\b|\bglpat-[A-Za-z0-9_-]{20,}\b|\bhf_[A-Za-z0-9]{25,}\b|\bAIza[0-9A-Za-z_-]{35}\b|\bAKIA[0-9A-Z]{16}\b|\bxox[baprs]-[0-9A-Za-z-]{10,}\b|-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----|(postgres|mysql|mongodb|redis)://[^/\s:@$<{]+:[^/\s@$<{]+@)`)
+	rePlaceholderDB   = regexp.MustCompile(`(?i)(postgres|mysql|mongodb|redis)://(user|username|admin|root|postgres|myuser):(pass|password|secret|changeme|example|your[_-][^@]*|xxx+)@`)
 	reCredHarvest     = regexp.MustCompile(`(?i)(~\/\.ssh\/id_rsa|~\/\.aws\/credentials|\/etc\/shadow|mimikatz|lsass\.dmp)`)
 )
+
+func hasRealHardcodedSecret(content string) bool {
+	for _, m := range reHardcodedSecret.FindAllString(content, -1) {
+		if rePlaceholderDB.MatchString(m) {
+			continue
+		}
+		return true
+	}
+	return false
+}
 
 func defaultRoots() []string {
 	home, err := os.UserHomeDir()
@@ -121,7 +132,11 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 					}
 				}
 				low := strings.ToLower(name)
-				if low == "node_modules" || low == ".git" || low == "brain" || low == "cache" || low == "logs" || low == "tmp" {
+				if low == "node_modules" || low == ".git" || low == "brain" || low == "cache" || low == "logs" || low == "tmp" ||
+					low == "venv" || low == ".venv" || low == "__pycache__" || low == "app-profile" || low == "extensions" ||
+					low == "globalstorage" || low == "workspacestorage" || low == "browser_recordings" || low == "antigravity-ide" ||
+					low == "antigravity-backup" || low == "antigravity-browser-profile" || low == "conversations" ||
+					low == "implicit" || low == "code_tracker" || low == "history" || low == "annotations" || low == "knowledge" {
 					return filepath.SkipDir
 				}
 				return nil
@@ -173,7 +188,7 @@ func (c *AIAgentSkillCheck) Run(ctx context.Context, _ *engine.ScanContext) []en
 				dangerousExecHit = append(dangerousExecHit, path)
 			}
 			// Never include raw secret values in evidence — record file path only.
-			if reHardcodedSecret.MatchString(content) {
+			if hasRealHardcodedSecret(content) {
 				secretHits = append(secretHits, path)
 			}
 
@@ -335,7 +350,7 @@ func auditMCPConfig(path string, maxFileBytes int64, unpinned, plainHTTP, secret
 	if err != nil {
 		return
 	}
-	secretFound := reHardcodedSecret.Match(raw)
+	secretFound := hasRealHardcodedSecret(string(raw))
 
 	var doc struct {
 		MCPServers map[string]struct {
