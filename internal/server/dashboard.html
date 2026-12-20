@@ -251,6 +251,7 @@
         <div id="topMeta" class="topbar-meta">Loading latest scan...</div>
       </div>
       <div class="topbar-right">
+        <button id="btnUpdateDBTop" class="btn" onclick="updateIntelDB()" title="Download &amp; Ed25519-sign latest CISA KEV threat-intel database">&#x21bb; Update Databases</button>
         <button class="btn" onclick="toggleConsole()">&#x232A;_ Console</button>
         <button class="btn" onclick="openProcessModal()">&#x26A1; Processes</button>
         <button class="btn" onclick="openStorageModal()">&#x1F4BE; Storage &amp; Cleaner</button>
@@ -1354,11 +1355,9 @@ async function scanConnectedDevice(kind, address) {
 init();
 
 async function updateIntelDB() {
-  const btn = document.getElementById("btnUpdateDB");
-  if (!btn) return;
-  const orig = btn.innerHTML;
-  btn.disabled = true;
-  btn.textContent = "Updating...";
+  const btns = [document.getElementById("btnUpdateDB"), document.getElementById("btnUpdateDBTop")].filter(Boolean);
+  if (btns.length === 0) return;
+  btns.forEach(b => { b.dataset.orig = b.innerHTML; b.disabled = true; b.textContent = "Updating..."; });
   try {
     const res = await fetch("/api/intel/update", { method: "POST" });
     const data = await res.json();
@@ -1377,8 +1376,7 @@ async function updateIntelDB() {
       alert("Database update failed: " + e.message);
     }
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
+    btns.forEach(b => { b.disabled = false; b.innerHTML = b.dataset.orig || "&#x21bb; Update Databases"; });
   }
 }
 
